@@ -9,7 +9,7 @@ import type { Landmark } from '../centrum/types';
 type XZ = [number, number];
 const OX = 1962.5, OZ = 1181.5, Y = 7.2;                                    // midden van het stadion, hoogte van het plein (NAP)
 const FLOOR = 0.25, CEIL = 4.2, EAVE = 14.4, FIELD = 1.4 - Y;               // hoogten ten opzichte van het plein
-const BETON = 0xd9d6cc, DONKER = 0x8d8f8c, STAAL = 0x3b4145, GROEN = 0x1f8f4e, GROEN2 = 0x187540, WIT = 0xf0f2ee;
+const BETON = 0xe9e4d6, DONKER = 0x8d8f8c, STAAL = 0x3b4145, GROEN = 0x2bab50, GROEN2 = 0x1f9443, WIT = 0xf0f2ee;
 
 // ---------- plattegrond in wereldcoördinaten; volgorde: vanaf zuidwest tegen de klok in van boven ----------
 const GEVEL: XZ[] = [[1862.5, 1221.1], [1921.4, 1280], [2027.4, 1280], [2055.3, 1252.1], [2055.35, 1203.5], [2068.8, 1124.6], [2027.3, 1083.2], [1921.4, 1083.2], [1862.5, 1142.2]];
@@ -36,18 +36,34 @@ const KIOSK: XZ[] = [[1885, 1205], [1885, 1158], [1952, 1262], [1998, 1262], [19
 
 const l2 = (p: XZ[]): P2[] => p.map(([x, z]) => [x - OX, z - OZ]);
 
-/** Ribbelbeton: verticale groeven van 30 cm, zoals op de gevelplaten. */
+/** Ribbelbeton: smalle verticale ribbels van 15 cm, met een naad tussen de platen (7,2 m breed, 5,1 m hoog). */
 let ribbel: THREE.Material | undefined;
 function beton(): THREE.Material {
   if (ribbel) return ribbel;
   const tex = (bump: boolean) => {
-    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d')!, r = rng(26);
-    for (let i = 0; i < 16; i++) { const v = bump ? 210 : 226 + r() * 24; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i * 32, 0, 32, 512); g.fillStyle = bump ? '#303030' : `rgba(70,68,60,${0.3 + r() * 0.15})`; g.fillRect(i * 32, 0, 8, 512); }
-    for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${r() * 0.05})`; g.fillRect(r() * 512, r() * 512, 2 + r() * 5, 8 + r() * 50); }
-    g.fillStyle = 'rgba(50,48,44,.35)'; g.fillRect(0, 0, 512, 3);           // voeg tussen de platen
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(1 / 4.8, 1 / 4.8); if (!bump) t.colorSpace = THREE.SRGBColorSpace; return t;
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!, r = rng(26), b = 1024 / 48;
+    for (let i = 0; i < 48; i++) { const v = bump ? 205 : 232 + r() * 20; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i * b, 0, b, 1024); g.fillStyle = bump ? '#505050' : `rgba(96,90,78,${0.2 + r() * 0.14})`; g.fillRect(i * b, 0, b * 0.28, 1024); }
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${r() < 0.6 ? '60,54,44' : '255,255,255'},${r() * 0.05})`; g.fillRect(r() * 1024, r() * 1024, 2 + r() * 7, 30 + r() * 220); }
+    g.fillStyle = bump ? '#101010' : 'rgba(58,54,48,.55)'; g.fillRect(0, 0, 1024, 7); g.fillRect(0, 0, 6, 1024);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(1 / 7.2, 1 / 5.1); t.offset.y = -4.2 / 5.1; if (!bump) t.colorSpace = THREE.SRGBColorSpace; return t;
   };
-  ribbel = new THREE.MeshStandardMaterial({ map: tex(false), bumpMap: tex(true), bumpScale: 1.4, vertexColors: true, roughness: 0.9 }); ribbel.name = 'beton'; return ribbel;
+  ribbel = new THREE.MeshStandardMaterial({ map: tex(false), bumpMap: tex(true), bumpScale: 0.9, vertexColors: true, roughness: 0.9 }); ribbel.name = 'beton'; return ribbel;
+}
+/** Geef de baksteenplaten van de bouwdoos het ribbelbeton. */
+export function metBeton(g: THREE.Group): THREE.Group {
+  g.traverse((o) => { if (o instanceof THREE.Mesh && o.name === `${g.name}-brick`) { o.material = beton(); o.name = `${g.name}-beton`; } }); return g;
+}
+/** Ronde ramen per zijde: [plaats langs de zijde 0..1, rij 0 = laag of 1 = hoog, doorsnede]. Zijde 0, 7 en 8 naar foto's, de rest is een gok in dezelfde stijl. */
+type Rond = [number, 0 | 1, number];
+const dicht = (len: number, a: number, b: number, stap = 2.45): Rond[] => { const n = Math.round(((b - a) * len) / stap); return Array.from({ length: n + 1 }, (_, i): Rond[] => { const t = a + ((b - a) * i) / n; return [[t, 1, 1.35], [t, 0, 1.35]]; }).flat(); };
+const los = (hoog: number[], laag: number[]): Rond[] => [...hoog.map((t): Rond => [t, 1, 1.7]), ...laag.map((t): Rond => [t, 0, 1.7])];
+export function ronden(i: number, len: number): Rond[] {
+  if (i === 0) return [...los([0.045, 0.12, 0.17, 0.28, 0.35, 0.44], [0.045, 0.17, 0.21]), ...dicht(len, 0.57, 0.965)];
+  if (i === 8) return los([0.045, 0.09, 0.14, 0.23, 0.76, 0.82, 0.875, 0.96], [0.045, 0.14, 0.22, 0.83, 0.87, 0.97]);
+  if (i === 7) return dicht(len, 0.06, 0.94, 4.6).filter((_, j) => j % 7 !== 3 && j % 11 !== 6);
+  if (i === 1) return [...dicht(len, 0.04, 0.3), ...los([0.42, 0.47, 0.58, 0.72, 0.9], [0.5, 0.63, 0.77, 0.94])];
+  if (i === 6) return [...los([0.05, 0.12, 0.3, 0.36, 0.52], [0.08, 0.33, 0.47]), ...dicht(len, 0.66, 0.96)];
+  return len < 30 ? dicht(len, 0.15, 0.85, 4) : [...los([0.08, 0.15, 0.36], [0.11, 0.3]), ...dicht(len, 0.52, 0.93)];
 }
 
 function build(quality: 'low' | 'high'): THREE.Object3D {
@@ -62,12 +78,11 @@ function build(quality: 'low' | 'high'): THREE.Object3D {
 
   // ---------- gevel: betonplaten met ronde ramen, op kolommen, met een glazen onderlaag die terugligt ----------
   sides(k, l2(GEVEL), 0, (len, i) => {
-    const o: Opening[] = [], n = Math.floor((len - 5) / 4.6), st = (len - 5) / Math.max(1, n);
-    for (let j = 0; j <= n; j++) { const up = j % 2 === 0, d = [1.5, 1.05, 1.5, 0.8][j % 4]; o.push({ x: -len / 2 + 2.5 + j * st, y: (up ? 11.2 : 8.4) - d / 2, w: d, h: d, shape: 'circle', depth: 0.45, fill: lit(0.55), sill: false }); }
+    const o = ronden(i, len).map(([t, hoog, d]): Opening => ({ x: (t - 0.5) * len, y: (hoog ? 11.25 : 7.95) - d / 2, w: d, h: d, shape: 'circle', depth: 0.45, fill: lit(0.45), sill: false }));
     k.wall('brick', [[-len / 2, CEIL], [len / 2, CEIL], [len / 2, EAVE], [-len / 2, EAVE]], o, BETON);
     k.box('plain', 0, EAVE, -0.2, len, 0.35, 0.6, 0xc8c6bd, 0.12);
     const m = Math.max(1, Math.round(len / 8)); for (let j = 0; j < m; j++) k.box('plain', -len / 2 + (j + 0.5) * len / m, -0.4, -0.8, 0.75, CEIL + 0.4, 0.75, BETON);
-    if (POORT[i]) { k.box('plain', 0, CEIL - 0.45, 0.6, POORT[i] + 4, 0.45, 2.6, GROEN, 0.14); for (let j = -2; j <= 2; j++) k.box('window-lit', j * 2.2, CEIL - 0.5, 0.9, 1.4, 0.05, 0.5); }
+    for (let j = 0; j < m; j++) k.box('window-lit', -len / 2 + (j + 0.5) * len / m, CEIL - 0.08, -3, 2, 0.05, 0.6); // lampen onder de overstek
   });
   sides(k, l2(GLAS), 0, (len, i) => {
     const gat = POORT[i] ?? 0, pane = (a: number, b: number) => { const n = Math.max(1, Math.round((b - a) / 2.4)), w = (b - a) / n;
@@ -84,14 +99,19 @@ function build(quality: 'low' | 'high'): THREE.Object3D {
   k.loft('snow', [{ y: EAVE + 0.1, pts: l2(DAK) }, { y: EAVE + 0.6, pts: l2(DAK) }, { y: 18.3, pts: l2(OPEN) }]);
   l2(OPEN).forEach((p, i, a) => { const q = a[(i + 1) % a.length], M = l2(DAK), e = M[i], f = M[(i + 1) % 8];
     naar('plain', [p[0], 17.2, p[1]], [q[0], 17.2, q[1]], [q[0], 18.3, q[1]], [p[0], 18.3, p[1]], [0, 17.7, 0], WIT);
-    naar('plain', [e[0], EAVE - 0.6, e[1]], [f[0], EAVE - 0.6, f[1]], [q[0], 17.2, q[1]], [p[0], 17.2, p[1]], [0, -30, 0], GROEN2); });
+    naar('plain', [e[0], EAVE - 0.6, e[1]], [f[0], EAVE - 0.6, f[1]], [q[0], 17.2, q[1]], [p[0], 17.2, p[1]], [0, -30, 0], 0x7f8785); });
+  // Zonnepanelen op het witte dak (plaats van de luchtfoto); schuin, dus de sneeuw is eraf gegleden.
+  const dakY = (x: number, z: number) => { const f = (a: number, b: number, v: number) => (v - a) / (b - a); return EAVE + 0.6 + (18.3 - EAVE - 0.6) * Math.min(1, x < 1974 ? f(1895, 1930.5, x) : f(2054.5, 2020.8, x), z < 1181 ? f(1084.5, 1120.4, z) : f(1279, 1247, z)); };
+  const paneel = (x0: number, z0: number, x1: number, z1: number) => { const p = (x: number, z: number): P3 => [x - OX, dakY(x, z) + 0.3, z - OZ]; naar('glass', p(x0, z0), p(x1, z0), p(x1, z1), p(x0, z1), IN); };
+  for (const [x, n] of [[1896.8, 9], [2040, 9]]) for (let i = 0; i < n; i++) for (const [a, b] of [[1116, 1140], [1147, 1176], [1181, 1204]]) if (r() > 0.08) paneel(x + i * 1.62, a + (i % 3) * 1.2, x + i * 1.62 + 1.05, b);
+  for (const [z, a, b] of [[1086.3, 1925, 2025], [1092.4, 1927, 2023], [1098.8, 1932, 2021]]) paneel(a, z, b, z + 1.1);
   if (hi) { const M = l2(DAK), O = l2(OPEN);                                 // spanten onder het dak
     for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, n = Math.max(1, Math.round(Math.hypot(O[j][0] - O[i][0], O[j][1] - O[i][1]) / 12));
       for (let t = 0; t < n; t++) { const f = (t + 0.5) / n, a: P3 = [M[i][0] + (M[j][0] - M[i][0]) * f, EAVE - 1, M[i][1] + (M[j][1] - M[i][1]) * f], b: P3 = [O[i][0] + (O[j][0] - O[i][0]) * f, 16.9, O[i][1] + (O[j][1] - O[i][1]) * f]; tube(k, 'plain', [a, b], 0.22, WIT); } } }
   // lichtbakken op de dakrand, vier aan elke lange kant
   for (const [x, s] of [[1929, 1], [2022.5, -1]] as const) for (const z of [1145.5, 1162.5, 1202.5, 1217]) k.at(x - OX, 18, z - OZ, s * Math.PI / 2, () => {
-    for (const u of [-5, 0, 5]) k.box('metal', u, 0, 0, 0.25, 4.4, 0.25, 0xb9bec2); for (const v of [1.6, 3, 4.3]) k.box('metal', 0, v, 0, 10.2, 0.16, 0.2, 0xb9bec2);
-    for (const v of [1.8, 3.2]) for (let u = -4.4; u <= 4.5; u += 1.1) k.box('window-lit', u, v, 0.18, 0.75, 0.75, 0.22); });
+    for (const u of [-5, 0, 5]) k.box('metal', u, 0, 0, 0.25, 7, 0.25, 0xb9bec2); for (const v of [3.4, 5.2, 6.9]) k.box('metal', 0, v, 0, 10.2, 0.16, 0.2, 0xb9bec2);
+    for (let u = -4.4; u <= 4.5; u += 1.1) k.box('window-lit', u, 5.75, 0.18, 0.75, 0.75, 0.22); });
 
   // ---------- tribunes ----------
   const tribune = (d0: number, y0: number, rijen: number, stap: number, wit: number) => {
@@ -106,13 +126,13 @@ function build(quality: 'low' | 'high'): THREE.Object3D {
     }
   };
   const voet = FIELD + 0.9;
-  tribune(0, voet, ONDER, (FLOOR - voet) / ONDER, 0.16);
-  tribune(OMLOOP - 1, CEIL + 0.9, BOVEN, 0.4, 0.05);
+  tribune(0, voet, ONDER, (FLOOR - voet) / ONDER, 0.015);
+  tribune(OMLOOP - 1, CEIL + 0.9, BOVEN, 0.4, 0.01);
   const wandring = (d: number, y0: number, y1: number, col: number, mat: 'plain' | 'glass' = 'plain') => l2(ring(d)).forEach((a, i, p) => { const b = p[(i + 1) % 8]; naar(mat, [a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], [0, (y0 + y1) / 2, 0], col); });
   wandring(0, FIELD, voet, GROEN2);                                           // boarding, zonder reclame
   wandring(OMLOOP - 1, CEIL - 0.3, CEIL + 0.9, GROEN);                        // rand van de bovenste ring
   l2(ring(OMLOOP - 1)).forEach((a, i, p) => { const b = p[(i + 1) % 8], q = l2(ring(OMLOOP)), c = q[(i + 1) % 8], e = q[i]; naar('plain', [a[0], CEIL - 0.3, a[1]], [b[0], CEIL - 0.3, b[1]], [c[0], CEIL, c[1]], [e[0], CEIL, e[1]], [0, -40, 0], 0x9b9d99); });
-  wandring(OMLOOP - 1 + BOVEN * VAK, CEIL + 0.9 + BOVEN * 0.4, EAVE + 0.4, 0xb9bbb6);
+  wandring(OMLOOP - 1 + BOVEN * VAK, CEIL + 0.9 + BOVEN * 0.4, EAVE + 0.4, GROEN);
   // hek langs de omloop
   for (const h of [0.45, 0.8, 1.12]) tube(k, 'metal', l2(ring(OMLOOP + 0.25)).map(([x, z]): P3 => [x, FLOOR + h, z]), 0.03, 0xb9bec2, true);
   sides(k, l2(ring(OMLOOP + 0.25)), FLOOR, (len) => { const n = Math.ceil(len / 2.5); for (let j = 0; j <= n; j++) k.box('metal', -len / 2 + j * len / n, 0, 0, 0.06, 1.12, 0.06, 0xb9bec2); });
@@ -121,10 +141,11 @@ function build(quality: 'low' | 'high'): THREE.Object3D {
 
   // ---------- veld: dankzij de veldverwarming groen midden in de winter ----------
   const f = l2(ring(0)), M = (x: number, z: number): P2 => [x - OX, z - OZ], X0 = 1940, X1 = 2008, Z0 = 1129, Z1 = 1234, MX = 1974, MZ = 1181.5;
-  k.cap('snow', f, FIELD); k.loft('plain', [{ y: FIELD - 0.6, pts: f }, { y: FIELD, pts: f }], DONKER, false, true);
+  k.cap('snow', f, FIELD); // de grasmat ligt er ruim boven, anders schemert de sneeuw er van ver doorheen
+  k.loft('plain', [{ y: FIELD - 0.6, pts: f }, { y: FIELD, pts: f }], DONKER, false, true);
   const vlak = (x0: number, z0: number, x1: number, z1: number, y: number, col: number) => { const a = M(x0, z0), b = M(x1, z1); naar('plain', [a[0], y, a[1]], [b[0], y, a[1]], [b[0], y, b[1]], [a[0], y, b[1]], IN, col); };
-  for (let i = 0; i < 18; i++) vlak(X0 - 2, Z0 - 2 + i * 109 / 18, X1 + 2, Z0 - 2 + (i + 1) * 109 / 18, FIELD + 0.04, i % 2 ? 0x3f7d3a : 0x4a8c42);
-  const L = FIELD + 0.08, lijn = (x0: number, z0: number, x1: number, z1: number) => vlak(Math.min(x0, x1) - 0.06, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, Math.max(z0, z1) + 0.06, L, 0xffffff);
+  for (let i = 0; i < 18; i++) vlak(X0 - 2, Z0 - 2 + i * 109 / 18, X1 + 2, Z0 - 2 + (i + 1) * 109 / 18, FIELD + 0.16, i % 2 ? 0x3f8a37 : 0x4f9e44);
+  const L = FIELD + 0.24, lijn = (x0: number, z0: number, x1: number, z1: number) => vlak(Math.min(x0, x1) - 0.06, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, Math.max(z0, z1) + 0.06, L, 0xffffff);
   lijn(X0, Z0, X1, Z0); lijn(X0, Z1, X1, Z1); lijn(X0, Z0, X0, Z1); lijn(X1, Z0, X1, Z1); lijn(X0, MZ, X1, MZ);
   for (const [z, s] of [[Z0, 1], [Z1, -1]] as const) {
     for (const [w, d] of [[20.16, 16.5], [9.16, 5.5]]) { lijn(MX - w, z, MX - w, z + s * d); lijn(MX + w, z, MX + w, z + s * d); lijn(MX - w, z + s * d, MX + w, z + s * d); }
@@ -133,8 +154,7 @@ function build(quality: 'low' | 'high'): THREE.Object3D {
   }
   for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, b = ((i + 1) / 40) * Math.PI * 2, q = (t: number, R: number): P3 => [MX - OX + Math.cos(t) * R, L, MZ - OZ + Math.sin(t) * R]; naar('plain', q(a, 9.09), q(b, 9.09), q(b, 9.21), q(a, 9.21), IN, 0xffffff); }
 
-  const g = k.finish('euroborg'); g.traverse((o) => { if (o instanceof THREE.Mesh && o.name === 'euroborg-brick') { o.material = beton(); o.name = 'euroborg-beton'; } });
-  return g;
+  return metBeton(k.finish('euroborg'));
 }
 
 /** Muur als dunne strook, zodat je er niet doorheen loopt. */
