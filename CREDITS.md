@@ -42,7 +42,8 @@ Along the Oude Winschoterdiep they were by Wutsje, Kevster and Rickazio (CC BY-S
 
 For the Euroborg, its towers and De Oosterpoort they were by Wutsje, Bouwe Brouwer and Rickazio (CC BY-SA 3.0), Kevster
 (CC BY-SA 3.0), Hardscarf, Nathalie Schram, Moinsen95 and Cookie Nguyen (CC BY-SA 4.0) and ZanderZ (CC BY-SA 3.0), plus photos supplied by
-a contributor.
+a contributor. The Stadsschouwburg follows photos by Wutsje (CC BY-SA 4.0), Piet Kramer (public domain) and the Rijksdienst voor
+het Cultureel Erfgoed (CC BY-SA 4.0).
 
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
