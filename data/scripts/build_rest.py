@@ -22,7 +22,7 @@ def main():
     i, inner, city = build_area(); dsm, dtm = raster('dsm'), raster('dtm')
     B = read('buildings.json'); foot = [unloc(b) for b in B]; tree = STRtree(foot)
     allb = unary_union(foot); br = read('bridges.json'); decks = unary_union([unloc(b) for b in br])
-    outer = unary_union([f for f in foot if not f.intersects(inner)])
+    outer = unary_union([f for f, b in zip(foot, B) if not f.intersects(inner) and not b.get('back')])
     ground = unary_union([inner, i.buffer(48), EXTRA, outer.buffer(4)]).buffer(6).buffer(-6)
     ground = Polygon(max(polys(ground), key=lambda g: g.area).exterior)
     # -- maaiveld
@@ -30,6 +30,7 @@ def main():
     nx, nz = int((ground.bounds[2] + 10 - x0) // CELL) + 1, int((y1 - ground.bounds[1] + 10) // CELL) + 1
     wat = unary_union([g for g, _ in bgt('waterdeel')])
     a = dtm.copy(); a[~geometry_mask([wat.buffer(.8), decks.buffer(.5)], a.shape, T)] = np.nan
+    op = ~geometry_mask([OPRIT], a.shape, T) & np.isnan(a); a[op] = dsm[op]
     # vast raster van rasterpunten: mediaan van 2x2 m rond elk punt
     g = np.full((nz, nx), np.nan, 'f4')
     for r in range(nz):

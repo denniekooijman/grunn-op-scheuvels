@@ -50,6 +50,8 @@ Station Groningen Europapark follows photos by Wutsje, Bouwe Brouwer and Spoorja
 Sneeuwvlakte (CC BY-SA 4.0). The offices at Winschoterdiep 70, Europaweg 27 (Europatoren) and Van Elmptstraat 2-14 follow photos by
 Wutsje (CC BY-SA 3.0 and 4.0) and Eg-T2g (CC BY-SA 3.0).
 
+The Sontbrug follows one photo supplied by a contributor and the PDOK aerial photo.
+
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
   names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary

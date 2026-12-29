@@ -9,6 +9,8 @@ BUKKEN = {'Abrug', 'Bontebrug', 'Visserbrug', 'Plantsoenbrug', 'Kattenbrug', 'Po
           'Voetbrug Oude Winschoterdiep', 'Boumabrug', 'Van Julsinghabrug', 'Brug Verlengde Winschoterdiep', 'Brug Nanningapad'}
 # Het echte dek ligt te laag om onderdoor te bukken en op de kade is geen plek om te klunen (woonboten): in het spel ligt het hoger.
 OPGETILD = {'Van Julsinghabrug': 2.45}
+LANGS = {'Sontbrug'}            # hier is de as de lange kant van het dek, niet de kortste oversteek
+DEK = {'Sontbrug': 6.25}      # hoogte van het vlakke deel boven de vaargeul; de lange aanbrug loopt daar vanaf 1,7 m naartoe
 TILE = 200
 
 def bridges(i, dsm):
@@ -20,6 +22,7 @@ def bridges(i, dsm):
         if q.distance(i) > 8: continue
         near = [g for g, _ in parts if g.distance(q) < 8 and g.intersects(reach)]
         if name == 'H.N. Werkmanbrug': near = [g for g, _ in parts if g.intersects(box(233725, 581205, 233748, 581312)) and g.area < 1000]
+        if name == 'Sontbrug': near = [g for g, _ in parts if g.area > 400 and g.intersects(LineString([(235600, 582040), (235840, 582140)]).buffer(6))]
         src = 'bgt'
         if near: deck = unary_union(near).buffer(.2).buffer(-.2)
         else:                                               # dek ontbreekt in BGT: uit de DSM halen
@@ -38,11 +41,12 @@ def bridges(i, dsm):
             cross = LineString([(c.x - u[0] * 80, c.y - u[1] * 80), (c.x + u[0] * 80, c.y + u[1] * 80)]).intersection(water)
             seg = min(getattr(cross, 'geoms', [cross]), key=lambda s: s.distance(c)) if not cross.is_empty else None
             s = seg.length if seg is not None else 999
+            if name in LANGS: s = -L                          # een lange brug die schuin langs de haven loopt: de as is de lange kant
             if best is None or s < best[0]: best = (s, u, L)
         _, u, L = best
         n = np.array([-u[1], u[0]]); w = np.ptp([np.dot(n, k) for k in r])
         a, b = (c.x - u[0] * L / 2, c.y - u[1] * L / 2), (c.x + u[0] * L / 2, c.y + u[1] * L / 2)
-        v = sample(dsm, deck.buffer(-.5)); deckY = OPGETILD.get(name) or float(np.percentile(v, 40))
+        v = sample(dsm, deck.buffer(-.5)); deckY = OPGETILD.get(name) or DEK.get(name) or float(np.percentile(v, 40))
         ends = []                                            # hoogte van de weg bij de landhoofden
         for e, s in ((a, -1), (b, 1)):
             z = sample(dsm, Point(e[0] + s * u[0] * 3, e[1] + s * u[1] * 3).buffer(1.5)); ends.append(round(float(np.percentile(z, 30)), 2) if len(z) else round(deckY, 2))
@@ -123,6 +127,9 @@ def main():
     keep = set(outer_row(i, inner, foot))
     for k, g in enumerate(foot):
         if g.intersects(inner) or (g.intersects(EXTRA) and g.area > 25): keep.add(k)
+    # Wat net achter de eerste rij staat zie je tussen de huizen door. Je kunt er niet komen.
+    voor = unary_union([inner, i.buffer(48), EXTRA, *(foot[k] for k in keep)]).buffer(25); achter = {int(k) for k in STRtree(foot).query(voor, 'intersects') if k not in keep and foot[k].area > 25}; keep |= achter
+    print('achter de eerste rij:', len(achter))
     out, tiles, miss, under = [], {}, [], []
     for k in sorted(keep, key=lambda k: ids[k]):
         g = foot[k].simplify(.03); a, fs = B.get(ids[k], (None, []))
@@ -154,7 +161,7 @@ def main():
             t['p'].append(np.c_[P[:, 0] - OX, P[:, 2], OY - P[:, 1]]); t['n'].append(np.tile([nn[0], nn[2], -nn[1]], (len(P), 1)))
             t['b'].append(np.full(len(P), idx)); t['s'].append(np.full(len(P), s)); t['i'].append(ix.reshape(-1) + t['c']); t['c'] += len(P)
         z = np.array(roof) if roof else np.array([gz + 3])
-        out.append({'id': ids[k], **pj(g), 'ground': round(gz, 2), 'eave': round(float(np.percentile(z, 10)), 2), 'top': round(float(z.max()), 2), 'tile': tn, 'year': pr[k]['bouwjaar'], 'use': pr[k]['gebruiksdoel'], **({'src': src} if src != '3dbag' else {})})
+        out.append({'id': ids[k], **pj(g), 'ground': round(gz, 2), 'eave': round(float(np.percentile(z, 10)), 2), 'top': round(float(z.max()), 2), 'tile': tn, 'year': pr[k]['bouwjaar'], 'use': pr[k]['gebruiksdoel'], **({'src': src} if src != '3dbag' else {}), **({'back': 1} if k in achter else {})})
     dump('buildings.json', out); print('zonder 3D-model:', len(miss), 'ondergronds weggelaten:', len(under))
     td = OUT / 'tiles'; td.mkdir(exist_ok=True); [f.unlink() for f in td.glob('*.glb')]
     nt = 0

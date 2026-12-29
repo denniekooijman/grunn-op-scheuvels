@@ -11,10 +11,15 @@ PERRONS = Polygon([(234880, 580622), (234950, 580632), (235000, 580642), (235030
                    (235260, 580352), (235140, 580354), (234862, 580578)])
 EUROPATOREN = Polygon([(234980, 581105), (235045, 581138), (235180, 581222), (235190, 581262), (235055, 581262), (234980, 581180)])
 VERDIEPT = Polygon([(235044, 580551), (235203, 580427), (235130, 580334), (234971, 580459)])   # paden naar de onderdoorgang van station Europapark: daar ligt de grond echt lager dan het ijs
-EXTRA = unary_union([STATION, EUROBORG, EUROPAPARK, PERRONS, EUROPATOREN])                # stukken die er helemaal bij horen, ook verder van het ijs
+OPRIT = Polygon([(235849.7, 582156.9), (235858.8, 582138.5), (236001.2, 582209.1), (235992.1, 582227.4)])     # oostelijke oprit van de Sontbrug: het hoogtemodel van de grond heeft hier een gat, het oppervlaktemodel niet
+# De Sontweg vanaf de Griffebrug, met de Sontbrug tot aan de overkant van het Winschoterdiep
+SONTWEG = LineString([(234690, 581600), (234790, 581669), (234835, 581701), (234972, 581784), (235055, 581826), (235145, 581882), (235240, 581937), (235410, 582038), (235492, 582085),
+                      (235529, 581990), (235863, 582148), (236064, 582245), (236120, 582290)]).buffer(38)
+EXTRA = unary_union([STATION, EUROBORG, EUROPAPARK, PERRONS, EUROPATOREN, SONTWEG])                # stukken die er helemaal bij horen, ook verder van het ijs
 # Afsluitingen van de zijtakken (RD). Sluisbrug en Plantsoenbrug zijn tevens de sluizen naar een ander peil.
 CUT = [box(232000, 581900, 233045, 582120), box(232000, 581330, 233217, 581400), box(233230, 580000, 233340, 581110),
-       box(234640, 581640, 237500, 582400),                 # Eemskanaal
+       # Eemskanaal: voorbij de kruising met het Winschoterdiep, de woonbotenhaven, en het Winschoterdiep ten zuiden van de Sontbrug
+       box(235550, 582345, 237500, 583000), box(235815, 582200, 237500, 583000), box(235540, 580800, 237500, 581965),
        # Oude Winschoterdiep: twee zijtakken met lage bruggetjes, en het einde voorbij het stadion
        box(234850, 580760, 234988, 580840), box(234930, 580560, 235085, 580680), box(235605, 579500, 237500, 580800)]
 

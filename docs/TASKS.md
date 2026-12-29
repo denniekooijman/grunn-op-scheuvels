@@ -9,3 +9,4 @@ Still open:
 2. Loading in parts: the geometry now comes in squares (`game/src/world/stream.ts`). The collision data (`world.json`) and the
    landmarks are still loaded in one go.
 3. The new motorway tunnel beside the canal has no model of its own, and neither have the houses around the Cascadeplein and De Brink.
+4. The Berlagebrug and the Oosterhavenbrug still use the generic bridge. The Sontbrug has its own model, drawn from one photo.

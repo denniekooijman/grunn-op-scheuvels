@@ -9,7 +9,7 @@ from shapely import make_valid
 ROOT = Path(__file__).resolve().parents[2]
 RAW, OUT = ROOT / 'raw', ROOT / 'data' / 'out'
 OX, OY = 233500, 581800
-BB = (232400, 580200, 235900, 582900)
+BB = (232400, 580200, 236200, 582900)
 T = from_origin(BB[0], BB[3], .5, .5)
 ROWS, COLS = (BB[3] - BB[1]) * 2, (BB[2] - BB[0]) * 2      # halve meters
 

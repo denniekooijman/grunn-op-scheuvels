@@ -120,7 +120,8 @@ export function nearestFree(c: Collision, x: number, z: number, on: 'ice' | 'lan
   for (let r = 0; r < 200; r += r < 12 ? 1 : 3) for (let a = 0, n = r ? 16 : 1; a < n; a++) {
     const px = x + Math.cos((a * Math.PI * 2) / n) * r, pz = z + Math.sin((a * Math.PI * 2) / n) * r, ice = c.inWater(px, pz);
     if (on !== 'any' && ice !== (on === 'ice')) continue;
-    const f = c.floor(px, pz, ice ? c.iceY : 50);
+    // The same floor as Player.place: a spot on a roof you can walk on may be inside the wall below it.
+    const f = c.floor(px, pz, ice ? c.iceY : -5);
     if (f.ceiling === Infinity && c.free(px, pz, f.y, 0.7)) return [px, pz];
   }
   return [x, z];

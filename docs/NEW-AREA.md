@@ -10,7 +10,7 @@ than a setting. This guide was derived from the code; **a new area has not yet b
 | B. A separate map of another area | the place is outside it, like the Euroborg | large |
 | C. Enlarge the map of the centre | you want to get there from the city, as to the Euroborg | large |
 
-The Euroborg was added by route C: the steps of B with a larger rectangle (now x 232400 to 235900, y 580200 to 582900),
+The Euroborg was added by route C: the steps of B with a larger rectangle (now x 232400 to 236200, y 580200 to 582900),
 keeping the origin, starting spots and landmarks of the centre. The numbers for the Euroborg below are for a separate map.
 See also [TASKS.md](TASKS.md).
 

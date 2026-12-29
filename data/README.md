@@ -21,6 +21,11 @@ The two lines in bold must be visible in the game (3DBAG asks for bottom right o
   it dives under the canal in a tunnel; the height data (2020-2022) is older than that tunnel.
 - Around the Euroborg the map also covers the Europapark, its station and the Europatoren (`EUROPAPARK`, `PERRONS`, `EUROPATOREN`). The
   paths to the station underpass lie below the ice level. Ground is never lower than the ice, except inside `VERDIEPT` (`low` in `terrain.json`).
+- The ice also runs along the Eemskanaal to just past the Sontbrug, and the map covers the Sontweg between the city and that bridge
+  (`CUT` and `SONTWEG` in `scripts/area.py`). All sources are fetched up to RD x 236200 (`BB` in `scripts/common.py`).
+  East of the bridge the ground model has a gap under the ramp; there the surface model is used (`OPRIT`).
+- `buildings.json`: `back: 1` marks a building just behind the first row (within 25 m). It fills the view between houses; you cannot
+  walk around it. Underground car parks and cellars in the BAG have no height in AHN and are left out.
 - The deck of the Van Julsinghabrug is raised in the game (`OPGETILD` in `scripts/build_core.py`): the real one is too low to
   duck under and there is no room to walk around it.
 - The ice is at NAP +0.53 m, the target level of the Eemskanaal water system. It is one continuous surface under all bridges.

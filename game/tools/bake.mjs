@@ -99,9 +99,12 @@ const landmarks = await loadLandmarks();
     const t0 = Math.min(...at.map((p) => p[0])), t1 = Math.max(...at.map((p) => p[0]));
     // The width at each end, because a deck can be narrower on one side of the water.
     const wide = [-1, 1].map((dir) => { const v = parts.map((p) => p.outer.map(U)).filter((r) => r.some((p) => (dir < 0 ? p[0] < t0 + 4 : p[0] > t1 - 4))).flat().map((p) => p[1]); return [Math.min(...v) + 0.3, Math.max(...v) - 0.3]; });
+    // The deck may stop short of its longest corner, where it is already higher; the same slope as deckYAt.
+    const zone = Math.min((t1 - t0) * 0.45, Math.max(4, Math.max(...ends.map((y) => Math.abs(y - b.deckY))) / 0.08));
+    const slope = (t) => { const s = Math.min(1, (t - t0) / zone), e = Math.min(1, (t1 - t) / zone); return s < 1 ? ends[0] + (b.deckY - ends[0]) * s : ends[1] + (b.deckY - ends[1]) * e; };
     /** Where the deck stops on a line along the bridge, and how high it is there. */
     const stop = (v, dir) => {
-      for (let t = dir < 0 ? t0 : t1; dir < 0 ? t < t1 : t > t0; t -= dir * 0.1) { const k = inside.findIndex((f) => f(...P(t, v))); if (k >= 0) return { t, y: parts[k].y ?? ends[dir < 0 ? 0 : 1] }; }
+      for (let t = dir < 0 ? t0 : t1; dir < 0 ? t < t1 : t > t0; t -= dir * 0.1) { const k = inside.findIndex((f) => f(...P(t, v))); if (k >= 0) return { t, y: parts[k].y ?? slope(t) }; }
       return null;
     };
     const R = REACH + SIDE + 2;
@@ -110,8 +113,9 @@ const landmarks = await loadLandmarks();
       for (const dir of [-1, 1]) {
         const [v0, v1] = wide[dir < 0 ? 0 : 1], w = Math.min(v1, Math.max(v0, v)), side = Math.max(0, Math.abs(v - w) - 2) / SIDE; if (side >= 1) continue;
         const s = stop(w, dir), out = s ? (t - s.t) * dir : Infinity; if (out > REACH || out < -UNDER) continue;
+        // The first grid cell in front of the deck stays level, or the street would already drop away at the edge.
         // Under the deck the ground stays just below it: the height grid is coarse, so those points still count for the street in front.
-        const k = Math.max(0, out) / REACH, far = groundAt(...P(s.t + dir * REACH, w)), want = (s.y - 0.05) * (1 - k) + far * k, f = 1 - side * side * (3 - 2 * side), n = j * nx + i;
+        const k = Math.max(0, out - G) / (REACH - G), far = groundAt(...P(s.t + dir * REACH, w)), want = (s.y - 0.05) * (1 - k) + far * k, f = 1 - side * side * (3 - 2 * side), n = j * nx + i;
         raised[n] = Math.max(raised[n], heights[n] + Math.max(0, want * 100 - heights[n]) * f);
       }
     }
@@ -129,6 +133,9 @@ function groundAt(x, z) {
   const h00 = heights[k], h10 = heights[k + 1], h01 = heights[k + nx], h11 = heights[k + nx + 1];
   return (a + b <= 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b)) / 100;
 }
+
+/** The ceiling of a passage for the collisions. The 3D model rounds its floors off: where a tall person only just fits, everybody fits. */
+const headroom = (p) => { const street = Math.max(...p.outer.map(([x, z]) => groundAt(x, z))); return p.y - street > 1.5 ? Math.max(p.y, street + 1.9) : p.y; };
 
 // ---------------------------------------------------------------- mesh collector
 const layers = new Map();
@@ -737,7 +744,7 @@ fs.writeFileSync(path.join(output, 'world.json'), JSON.stringify({
   ramps, signs, blocks: blocks.flatMap(r2), limits: limits.flatMap(r2),
   quays: quays.flatMap(r2), rails: rails.flatMap(r2), ends: ends.flatMap(r2),
   buildings: buildings.map((b) => ({ id: String(b.id), g: b.ground, foot: Math.round(b.foot * 100) / 100, e: Math.round(Math.min(b.eave, b.top) * 100) / 100, t: b.top, r: [b.outer, ...(b.holes ?? [])].map((r) => r.flatMap(r2)),
-    ...(b.over && { solid: b.solid.map((p) => [p.outer, ...p.holes].map((r) => r.flatMap(r2))), over: b.over.map((p) => ({ y: Math.round(p.y * 100) / 100, r: [p.outer, ...p.holes].map((r) => r.flatMap(r2)) })) }) })),
+    ...(b.over && { solid: b.solid.map((p) => [p.outer, ...p.holes].map((r) => r.flatMap(r2))), over: b.over.map((p) => ({ y: Math.round(headroom(p) * 100) / 100, r: [p.outer, ...p.holes].map((r) => r.flatMap(r2)) })) }) })),
   trees: read('trees', []).flatMap((t) => r2([t.x, t.z, t.h ?? 9])), lamps: allLamps.filter((l) => !l.kind || l.kind === 'mast').flatMap((t) => r2([t.x, t.z])),
   lanterns: allLamps.filter((l) => l.kind === 'wall' || l.kind === 'span').flatMap((t) => r2([t.x, t.z, t.kind === 'span' ? 1 : 0])),
   streets: read('streets', []), obstacles, routes: routes.map((r) => r.flatMap(r2)), sources: manifest.sources ?? [],
