@@ -17,6 +17,9 @@ from where you look down on the pitch. A railing keeps you off the stands and th
 - Drawn from photos: the ribbed concrete, the round windows, the seats and the towers. The windows on the west and south-west
   sides follow photos; on the other sides the pattern is a guess in the same style.
 - Measured from the aerial photo: solar panels, steps and light masts. Estimated: the ground floor of the triangular building.
+- Inside, drawn from a photo: seats in sections with concrete stairs, white seats that spell a word, the green back wall with
+  narrow windows, the roof trusses, dugouts and boards. The seats spell GRONINGEN and GRUNN instead of the club name, and the
+  boards are plain colours. Which stand carries which word is a choice.
 - Estimated: the number of rows, the gates, the kiosks and everything else on the concourse.
 - There is no club logo, sponsor name or advertising, and there should not be without permission.
 
