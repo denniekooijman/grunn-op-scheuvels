@@ -3,7 +3,7 @@
 import { Kit, rng, type Opening, type P2 } from '../centrum/kit';
 import { tube } from '../centrum/parts';
 import type { Landmark } from '../centrum/types';
-import { blok, ccw, dak, letters, muur, pui, raam, type XZ } from './hulp';
+import { blok, ccw, dak, muur, pui, raam, type XZ } from './hulp';
 
 const O: XZ = [1841.75, 1375.81], U: XZ = [0.7982, 0.6024], G = 1.66, ROOD = 0xb25d3e, DONKER = 0x9c4e36, WIT = 0xd9dcd9, LOOD = 0x565d62, STAAL = 0x6b7579;
 const wereld = (x: number, z: number): XZ => [O[0] + x * U[0] - z * U[1], O[1] + x * U[1] + z * U[0]];
@@ -82,10 +82,7 @@ export const mediacentrale: Landmark = {
         for (const [y, h] of [[3.2, 0.25], [6.4, 0.3], [9.8, 0.4]]) k.box('plain', len / 2, y, 0.05, len + 0.15, h, 0.24, WIT, y > 9 ? 0.12 : 0.02);
       }); dak(k, -6.1, 76, 0, 11.2, VLEUGEL); k.box('metal', 40, VLEUGEL - 0.1, 7, 22, 1.8, 3, 0xaeb4b4, 0.12); k.box('metal', 70, VLEUGEL - 0.1, 6, 8, 1, 5, 0x5c6f7d, 0.12);
     });
-    const g = k.finish('mediacentrale'), ry = Math.atan2(-U[1], U[0]);
-    for (const s of [1, -1]) { // naam op beide lange kanten van het witte blok
-      const m = letters('MEDIACENTRALE', 27.6, 3.5, '#24282b', '#d9dcd9'), [x, z] = wereld(62.95, s > 0 ? 33.06 : 15.14); m.position.set(x - O[0], TOP - 2.35, z - O[1]); m.rotation.y = ry + (s > 0 ? 0 : Math.PI); m.name = 'mediacentrale-naam'; g.add(m);
-    }
-    return g;
+    // De naam op het witte blok is weggelaten: dat is ook de naam van een bedrijf, en die mag er alleen met toestemming op.
+    return k.finish('mediacentrale');
   },
 };

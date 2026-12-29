@@ -10,5 +10,5 @@ Commons and photos supplied by a contributor (see `CREDITS.md`).
 
 Guesses: everything that cannot be seen from the Trompsingel (back, sides, courtyard), the back and
 stage tower of the Stadsschouwburg, and the exact place of each window.
-Both names are really on the buildings. The banners carry a made-up pattern instead of the posters and advertising that hang there.
+Both names are really on the buildings. The rooftop and facade art of De Oosterpoort (Alexander Schabracq) is there in a simplified form; whether that may stay is for the maintainer to decide. The banners carry a made-up pattern instead of the posters and advertising that hang there.
 The works by Alexander Schabracq (pole with red cloth, snake with blue ball, tower with ring, eye with coloured balls) are simplified.

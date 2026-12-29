@@ -15,7 +15,7 @@ facades from photos on Wikimedia Commons (see `CREDITS.md`).
 
 Guesses: the north-west end of the Mediacentrale, the south-east side of the Alfa-college, the sides of the office and the
 apartment blocks that no photo shows, the exact place of each window, and the underside of the bridge.
-The name on the Mediacentrale is really on the building; the logo of the Alfa-college was left out.
+The name on the Mediacentrale is really on the building, but it is also a company name, so it was left out. So was the logo of the Alfa-college.
 
 The four bridges in `voetbruggen.ts` have their place and width from the BGT and the height of the deck from AHN. The curved
 footbridge follows press photos of its placing in June 2020. For the other three there were only aerial photos: the railing of

@@ -39,11 +39,11 @@ const oosterkade = pakhuis('oosterkade-2', 'Pakhuiscomplex Oosterkade 2', '10911
   const voor = a[0] < 910 && a[1] > 44, n = Math.max(1, Math.round(len / 9.45)), U = len / n, rijen = [0.62, 3.3, 5.98, 8.66, 11.34, 14.0], o: Opening[] = [];
   if (len > 8) for (let u = 0; u < n; u++) for (const [f, y] of rijen.entries()) {
     const x = -len / 2 + u * U;
-    for (const t of [0.16, 0.285, 0.715, 0.84]) o.push(raam(r, x + t * U - 0.36, y, x + t * U + 0.36, y + 1.22, { shape: 'segment', barColor: 0x4a3a34, barW: 0.06, sill: voor, ...(voor ? {} : { bars: undefined }) }));
+    for (const t of [0.16, 0.285, 0.715, 0.84]) o.push(raam(r, x + t * U - 0.36, y, x + t * U + 0.36, y + 1.22, { shape: voor ? 'segment' : 'rect', barColor: 0x4a3a34, barW: 0.06, sill: voor, ...(voor ? {} : { bars: undefined }) }));
     o.push(raam(r, x + U / 2 - 0.85, y - 0.35, x + U / 2 + 0.85, y + 1.6, { shape: 'segment', depth: 0.45, bars: [3, 1], barColor: f ? 0xe8e2d0 : 0x4a3a34, sill: false }));
   }
   k.wall('brick', muur(len, OK_H), o, ROOD);
-  if (k.quality === 'high') for (const q of o) if (q.w < 1 && q.y > 1) { band(k, q.x - 0.46, q.x + 0.46, q.y + q.h + 0.02, 0.1, GEEL, 0.05); }
+  if (voor && k.quality === 'high') for (const q of o) if (q.w < 1 && q.y > 1) { band(k, q.x - 0.46, q.x + 0.46, q.y + q.h + 0.02, 0.1, GEEL, 0.05); }
   // Wit gepleisterde onderbouw tussen de openingen.
   for (let u = 0; u < n; u++) for (const [s, t] of [[0.02, 0.105], [0.335, 0.39], [0.61, 0.665], [0.895, 0.98]]) band(k, -len / 2 + (u + s) * U, -len / 2 + (u + t) * U, -0.8, 2.95, 0xe9e8e2, 0.05);
   band(k, -len / 2, len / 2, 2.15, 0.14, 0xe9e8e2, 0.08); band(k, -len / 2, len / 2, -0.8, 1.2, 0xdedcd4, 0.06);
