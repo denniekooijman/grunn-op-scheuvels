@@ -40,12 +40,16 @@ Sportcentrum Europapark follow photos supplied by a contributor. None of them is
 Along the Oude Winschoterdiep they were by Wutsje, Kevster and Rickazio (CC BY-SA 3.0), Hardscarf (CC BY-SA 4.0), Sjaak Kempe
 (CC BY 2.0), Andre Hosper (CC BY 4.0) and Gerardus (public domain).
 
+For the Euroborg, its towers and De Oosterpoort they were by Wutsje, Bouwe Brouwer and Rickazio (CC BY-SA 3.0), Kevster
+(CC BY-SA 3.0), Hardscarf, Nathalie Schram, Moinsen95 and Cookie Nguyen (CC BY-SA 4.0) and ZanderZ (CC BY-SA 3.0), plus photos supplied by
+a contributor.
+
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
   names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary
   streets are made up.
 - Buildings and sculptures in public space (such as the Groninger Museum, the Forum and Peerd van Ome Loeks) are own,
-  simplified renderings. The designs remain their makers'.
+  simplified renderings. So are the works by Alexander Schabracq on De Oosterpoort. The designs remain their makers'.
 - **"Bowie was hier"**, the exhibition in the museum, is a fan tribute made of own work only: no music, lyrics, photos,
   sleeves, logos or copied costumes. It is not connected with or approved by the estate of David Bowie or the Groninger
   Museum. The names in it are not covered by the licence of this repo.
