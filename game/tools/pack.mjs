@@ -1,4 +1,4 @@
-// Makes the numbers in world.bin easier to gzip. src/world/load.ts undoes this in place, so every section keeps its
+// Makes the numbers in the .bin files of the map easier to gzip. src/world/load.ts undoes this in place, so every section keeps its
 // offset and length. Each value becomes the step from the same component of the previous vertex (or the previous
 // index), with the sign folded into the lowest bit, and the bytes are then grouped by significance.
 export function pack(arr, stride, scale) {

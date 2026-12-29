@@ -1,5 +1,5 @@
 // Builds the bodies of the player and the people beforehand, a file for each quality: public/world/bodies-*.bin.
-// Part of `npm run bake`. The numbers are packed like those in world.bin; src/world/load.ts reads them.
+// Part of `npm run bake`. The numbers are packed like those in the .bin files of the map; src/world/load.ts reads them.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

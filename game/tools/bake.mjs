@@ -1,5 +1,6 @@
 // Turns the map data (data/out, see docs/ARCHITECTURE.md) into one compact file set the game loads:
-// public/world/world.json (index + collision data) and public/world/world.bin (geometry).
+// public/world/world.json (collision data), public/world/parts.json (the list of parts) and the geometry in parts:
+// base.bin (ground heights, ice and bridges, always needed) and part-*.bin (what stands in one square of the map).
 // Usage: node tools/bake.mjs [input folder]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -683,38 +684,54 @@ const routes = [];
 const SCALE = 200; // geometry is kept to 5 mm
 const allLamps = [...new Map(read('lamps', []).map((l) => [`${l.x},${l.z},${l.kind}`, l])).values()]; // some are listed twice
 fs.mkdirSync(output, { recursive: true });
-const chunks = []; let offset = 0;
-// `how` = [stride, scale] for the sections that are packed; load.ts reads the list from world.json.
-const packed = [];
-const put = (arr, how) => {
-  const o = offset;
-  let b = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength);
-  if (how) { const [stride, scale = 0] = how; b = pack(arr, stride, scale); packed.push([o, arr.length, arr.BYTES_PER_ELEMENT, stride, scale]); }
-  chunks.push(b); offset += b.length;
-  const pad = (4 - (offset % 4)) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); offset += pad; }
-  return [o, arr.length];
-};
-const meshes = [], stats = {};
+// The geometry goes into parts, so the game can start with what is near and fetch the rest while you skate.
+const PART = 400, stats = {}, parts = []; let raw = 0, small = 0;
+/** One file: the length of the description, the description (meshes and packed sections), and the numbers. */
+function writePart(file, list, box, extra = {}) {
+  const chunks = [], packed = []; let offset = 0;
+  // `how` = [stride, scale] for the sections that are packed; load.ts reads the list from the description.
+  const put = (arr, how) => {
+    const o = offset;
+    let b = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength);
+    if (how) { const [stride, scale = 0] = how; b = pack(arr, stride, scale); packed.push([o, arr.length, arr.BYTES_PER_ELEMENT, stride, scale]); }
+    chunks.push(b); offset += b.length;
+    const pad = (4 - (offset % 4)) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); offset += pad; }
+    return [o, arr.length];
+  };
+  const meshes = list.map((m) => {
+    const n = m.pos.length / 3, e = { layer: m.layer, tile: m.tile };
+    if (m.deck !== undefined) e.deck = m.deck;
+    e.position = put(Float32Array.from(m.pos), [3, SCALE]);
+    e.normal = put(Int8Array.from(m.nor, (v) => Math.round(v * 127)));
+    if (!['snow', 'road', 'pave', 'ice'].includes(m.layer)) e.uv = put(Float32Array.from(m.uv), [2, SCALE]); // others use x,z
+    if (m.col.length) { e.color = put(Uint8Array.from(m.col)); e.aSeed = put(Float32Array.from(m.seed), [1, SCALE]); e.aTop = put(Float32Array.from(m.top), [1, SCALE]); e.aLen = put(Float32Array.from(m.width), [1, SCALE]); }
+    e.index = put(n > 65535 ? Uint32Array.from(m.idx) : Uint16Array.from(m.idx), [1]); e.wide = n > 65535;
+    if (m.ranges.length) e.ranges = m.ranges.flat();
+    stats[m.layer] = (stats[m.layer] ?? 0) + m.idx.length / 3;
+    return e;
+  });
+  const more = Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, put(v, [1])]));
+  const head = Buffer.from(JSON.stringify({ meshes, packed, ...more })), length = Buffer.alloc(4); length.writeUInt32LE(head.length);
+  const zipped = gzipSync(Buffer.concat([length, head, ...chunks]), { level: 9 });
+  fs.writeFileSync(path.join(output, file), zipped); parts.push({ file, size: zipped.length, box }); raw += offset; small += zipped.length;
+}
+for (const f of fs.readdirSync(output)) if (/^(world|base|part-.*)\.bin$/.test(f)) fs.rmSync(path.join(output, f)); // from an earlier bake
+const base = [], squares = new Map();
 for (const m of layers.values()) {
   if (!m.idx.length) continue;
-  const n = m.pos.length / 3, e = { layer: m.layer, tile: m.tile };
-  if (m.deck !== undefined) e.deck = m.deck;
-  e.position = put(Float32Array.from(m.pos), [3, SCALE]);
-  e.normal = put(Int8Array.from(m.nor, (v) => Math.round(v * 127)));
-  if (!['snow', 'road', 'pave', 'ice'].includes(m.layer)) e.uv = put(Float32Array.from(m.uv), [2, SCALE]); // others use x,z
-  if (m.col.length) { e.color = put(Uint8Array.from(m.col)); e.aSeed = put(Float32Array.from(m.seed), [1, SCALE]); e.aTop = put(Float32Array.from(m.top), [1, SCALE]); e.aLen = put(Float32Array.from(m.width), [1, SCALE]); }
-  e.index = put(n > 65535 ? Uint32Array.from(m.idx) : Uint16Array.from(m.idx), [1]); e.wide = n > 65535;
-  if (m.ranges.length) e.ranges = m.ranges.flat();
-  meshes.push(e); stats[m.layer] = (stats[m.layer] ?? 0) + m.idx.length / 3;
+  if (m.layer === 'ice' || m.deck !== undefined) { base.push(m); continue; }
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < m.pos.length; i += 3) { box[0] = Math.min(box[0], m.pos[i]); box[1] = Math.min(box[1], m.pos[i + 2]); box[2] = Math.max(box[2], m.pos[i]); box[3] = Math.max(box[3], m.pos[i + 2]); }
+  const k = `${Math.floor((box[0] + box[2]) / 2 / PART)}_${Math.floor((box[1] + box[3]) / 2 / PART)}`, q = squares.get(k);
+  if (!q) squares.set(k, { list: [m], box }); else { q.list.push(m); q.box = [Math.min(q.box[0], box[0]), Math.min(q.box[1], box[1]), Math.max(q.box[2], box[2]), Math.max(q.box[3], box[3])]; }
 }
-const terrain = put(heights, [1]);
-const zipped = gzipSync(Buffer.concat(chunks), { level: 9 });
-fs.writeFileSync(path.join(output, 'world.bin'), zipped);
+writePart('base.bin', base, null, { terrain: heights });
+for (const [k, q] of squares) writePart(`part-${k}.bin`, q.list, q.box.map((v) => Math.round(v)));
+fs.writeFileSync(path.join(output, 'parts.json'), JSON.stringify(parts));
 const r2 = (a) => a.map((v) => Math.round(v * 100) / 100);
 const ringOut = (p) => ({ outer: p.outer.map(r2), holes: (p.holes ?? []).map((h) => h.map(r2)) });
 fs.writeFileSync(path.join(output, 'world.json'), JSON.stringify({
-  placeholder: !!manifest.placeholder, bounds: { minX: X0, minZ: Z0, maxX: X1, maxZ: Z1 }, iceY, terrain: { at: terrain, nx, nz, cell: G },
-  packed, meshes, water: polygonsOf(wet).map(ringOut),
+  placeholder: !!manifest.placeholder, bounds: { minX: X0, minZ: Z0, maxX: X1, maxZ: Z1 }, iceY, terrain: { nx, nz, cell: G }, water: polygonsOf(wet).map(ringOut),
   decks: decks.map((d) => ({ id: d.id, name: d.name, y: d.y, under: d.under, slope: { a: d.a, u: d.u, t0: d.t0, t1: d.t1, ends: d.ends, zone: d.zone }, low: d.low, klun: !!d.klun, ...ringOut(d) })),
   barriers: barriers.flatMap(r2), mist: mist.map((r) => r.flatMap(r2)),
   ramps, signs, blocks: blocks.flatMap(r2), limits: limits.flatMap(r2),
@@ -726,4 +743,4 @@ fs.writeFileSync(path.join(output, 'world.json'), JSON.stringify({
   streets: read('streets', []), obstacles, routes: routes.map((r) => r.flatMap(r2)), sources: manifest.sources ?? [],
 }));
 for (const w of warnings) console.warn('let op:', w);
-console.log('driehoeken', stats, `| gebouwen ${buildings.length} (${fromTiles} uit 3D-tegels) | world.bin ${(offset / 1e6).toFixed(1)} MB, ingepakt ${(zipped.length / 1e6).toFixed(1)} MB`);
+console.log('driehoeken', stats, `| gebouwen ${buildings.length} (${fromTiles} uit 3D-tegels) | ${parts.length} delen, ${(raw / 1e6).toFixed(1)} MB, ingepakt ${(small / 1e6).toFixed(1)} MB`);

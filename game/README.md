@@ -13,7 +13,12 @@ see the spires), scroll zooms.
 
 T changes the time of day, G toggles sound, M opens the map and Esc the menu. Touch screens get a thumb stick and buttons.
 
-While loading, the game already builds the buildings as `world.bin` comes in, prepares shaders and city behind the loading
+The geometry is cut into squares of 400 m (`PART` in `tools/bake.mjs`): `base.bin` with the ground heights, ice and bridges, and a
+`part-*.bin` for each square. The game starts with what lies within 500 m and fetches the rest while you skate, nearest first
+(`src/world/stream.ts`); after a jump on the map the picture stays covered until the surroundings are there. Collision data is
+loaded in one go. `?stil` (tests and pictures) waits for the whole map, unless you add `&delen`.
+
+While loading, the game already builds the landmarks, prepares shaders and city behind the loading
 screen (`look.prepare`) and opens the start screen only when the picture runs smoothly; on 'Automatic' it also picks the
 quality there. The bodies of the player and the people are prebuilt in `public/world/bodies-*.bin` (`tools/bodies.mjs`,
 part of `bake`): bake again after changing a body in `look/`. Lanterns without a post get their wall or cable in
@@ -69,4 +74,4 @@ Cloudflare serves it: `npm run bake && npm run build && npx wrangler dev`.
 - `public/_headers` also holds the Content Security Policy: the browser refuses scripts and connections to any address
   other than the site itself and Cloudflare's visitor counter. Does your own version need another address?
   Add it to that line.
-- Caching: `public/_headers`. Cloudflare does not compress `world.bin` itself, so the file is already gzipped.
+- Caching: `public/_headers`. Cloudflare does not compress `.bin` files itself, so they are already gzipped.

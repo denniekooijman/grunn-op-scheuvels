@@ -217,10 +217,12 @@ export class UI {
       this.big!.house = this.mini!.house = { x: h.x, z: h.z }; g.moved(); this.show('spel'); this.hud!.say(`${h.street} ${h.number}`, 5);
     });
   }
+  /** Several things may cover the picture at once; it comes back when the last one is done. */
+  private covers = 0;
+  private cover(n: number) { this.covers += n; this.find('#dip').classList.toggle('aan', this.covers > 0); }
   /** A short fade, so that the world never jumps. */
   private dip(f: () => void) {
-    const e = this.find('#dip'); e.classList.add('aan');
-    setTimeout(() => { try { f(); } finally { setTimeout(() => e.classList.remove('aan'), 60); } }, 190);
+    this.cover(1); setTimeout(() => { try { f(); } finally { setTimeout(() => this.cover(-1), 60); } }, 190);
   }
 
   // ---------------------------------------------------------------- stories
@@ -234,8 +236,8 @@ export class UI {
   // ---------------------------------------------------------------- each frame
   /** Keeps the picture covered while something makes it stutter. */
   async behind(work: () => Promise<void>) {
-    const e = this.find('#dip'); e.classList.add('aan'); await new Promise((r) => setTimeout(r, 200));
-    try { await work(); } finally { setTimeout(() => e.classList.remove('aan'), 60); }
+    this.cover(1); await new Promise((r) => setTimeout(r, 200));
+    try { await work(); } finally { setTimeout(() => this.cover(-1), 60); }
   }
   /** The large map covers the whole picture, so nothing needs to be drawn below it. */
   get covered() { return this.view === 'kaart'; }

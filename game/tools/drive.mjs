@@ -366,5 +366,21 @@ const refused = await run(async () => {
   await new Promise((r) => setTimeout(r, 500)); return { seen: [...seen], broken: !!window.ingebroken };
 });
 check('andere adressen en losse scripts geweigerd', refused.seen.includes('connect-src') && refused.seen.includes('script-src-elem') && !refused.broken, refused.seen.join(', '));
+// Loading in parts: a start in the city, then a jump to the far end of the map.
+await page.close();
+const second = await browser.newPage({ viewport: { width: 640, height: 360 } }), fetched = [], trouble = []; let refuse = 1;
+second.on('pageerror', (e) => trouble.push(String(e))); second.on('request', (r) => { const f = r.url().match(/world\/(part-.*)$/); if (f) fetched.push(f[1]); });
+await second.goto('http://localhost:4199/?stil&delen&kwaliteit=low'); await second.waitForFunction(() => window.spel?.player, null, { timeout: 120000 });
+const atStart = fetched.length, waiting = await second.evaluate(() => spel.stream.later.length);
+check('begint met de delen dichtbij', atStart > 0 && waiting > atStart, `${atStart} delen geladen, ${waiting} later`);
+await second.route('**/world/part-4_2.bin', (r) => (refuse-- > 0 ? r.abort() : r.continue())); // a hiccup in the connection
+const jump = await second.evaluate(async () => {
+  const until = async (f) => { const t = performance.now(); while (!f() && performance.now() - t < 30000) { spel.frame(1 / 60); await new Promise((r) => setTimeout(r, 20)); } return f(); };
+  spel.ui.put(spel.spots.find((s) => s.id === 'euroborg')); const cover = document.querySelector('#dip'), covered = cover.classList.contains('aan'), { x, z } = spel.player.pos;
+  const there = await until(() => !spel.stream.missing(x, z)), lifted = await until(() => !cover.classList.contains('aan'));
+  return { covered, there, lifted, near: spel.scene.children.filter((o) => /^wall/.test(o.name) && Math.hypot(o.geometry.boundingSphere.center.x - x, o.geometry.boundingSphere.center.z - z) < 500).length };
+});
+check('verre sprong: wacht achter het doek op de omgeving', jump.covered && jump.there && jump.lifted && jump.near > 5 && refuse < 1, JSON.stringify(jump));
+check('elk deel een keer opgehaald', new Set(fetched).size === fetched.length - (fetched.filter((f) => f === 'part-4_2.bin').length - 1) && !trouble.length, trouble.join(' | '));
 await browser.close(); await server.close();
 process.exit(failed ? 1 : 0);

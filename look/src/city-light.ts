@@ -72,7 +72,8 @@ export interface CityInput {
   sources: LightSource[]; /** Meshes met sneeuwgrond, in wereldcoördinaten. */ snow: THREE.BufferGeometry[]; /** Bestrating; ligt op de sneeuwgrond en wint dus. */ pave: THREE.BufferGeometry[];
 }
 
-/** Tekent de kaarten één keer op de videokaart; duurt hooguit enkele milliseconden. */
+let maps: { dispose(): void }[] = [];
+/** Tekent de kaarten op de videokaart; duurt hooguit enkele milliseconden. Opnieuw zodra er een stuk stad bij komt. */
 export function bakeCity(renderer: THREE.WebGLRenderer, q: Quality, o: CityInput) {
   const { minX, minZ, maxX, maxZ } = o.bounds, w = maxX - minX, d = maxZ - minZ, S = q.name === 'low' ? 1024 : 2048, W = w >= d ? S : Math.round((S * w) / d), H = w >= d ? Math.round((S * d) / w) : S;
   const box = city.uCityBox.value.set(minX, minZ, 1 / w, 1 / d), cam = new THREE.Camera(), clip = 'vec4((w-uBox.xy)*uBox.zw*2.-1.,0.,1.)', u = { uBox: { value: box } };
@@ -85,11 +86,13 @@ export function bakeCity(renderer: THREE.WebGLRenderer, q: Quality, o: CityInput
   };
   const scene = new THREE.Scene(), add = (g: THREE.BufferGeometry, m: THREE.Material) => { const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh); };
 
+  // De meetkunde van de stad zelf blijft; wat hier gemaakt is mag na het tekenen weg.
+  const drop = (keep = 0) => { for (const m of scene.children.slice(0, scene.children.length - keep)) (m as THREE.Mesh).geometry.dispose(); };
   // Licht
   const p = new Float32Array(o.sources.length * 3), a = new Float32Array(o.sources.length * 2); o.sources.forEach((s, i) => { p.set([s.x, s.y, s.z], i * 3); a.set([s.power, s.reach], i * 2); });
   const lm = mat('in vec2 corner; in vec3 at; in vec2 how; flat out vec3 vL; flat out vec2 vH; out vec2 vP; void main(){ vec2 w=at.xz+corner*how.y; vP=w; vL=at; vH=how; gl_Position=' + clip + '; }',
     'flat in vec3 vL; flat in vec2 vH; in vec2 vP; void main(){ vec2 d=vL.xz-vP; float r=dot(d,d),q=r/(vH.y*vH.y); if(q>=1.) discard; float e=vH.x*11./(r+11.)*(1.-q)*(1.-q); o=vec4(e,d*e,vL.y*e); }', false);
-  add(quads(o.sources.length, { at: [p, 3], how: [a, 2] }), lm); const light = target(THREE.HalfFloatType); draw(light, scene); scene.clear();
+  add(quads(o.sources.length, { at: [p, 3], how: [a, 2] }), lm); const light = target(THREE.HalfFloatType); draw(light, scene); drop(); scene.clear();
 
   // Afstand tot gevels, en waar sneeuwgrond ligt
   let n = 0; for (const r of o.buildings) n += r.length / 2; const s = new Float32Array(n * 4); let k = 0;
@@ -98,11 +101,12 @@ export function bakeCity(renderer: THREE.WebGLRenderer, q: Quality, o: CityInput
     'flat in vec4 vS; in vec2 vP; void main(){ vec2 e=vS.zw-vS.xy,q=vP-vS.xy; float d=length(q-e*clamp(dot(q,e)/max(dot(e,e),1e-6),0.,1.)); o=vec4(max(0.,1.-d/6.),0.,0.,0.); }', true);
   const sm = mat('in vec3 position; void main(){ vec2 w=position.xz; gl_Position=' + clip + '; }', 'void main(){ o=vec4(0.,1.,0.,0.); }', true);
   const pm = mat('in vec3 position; void main(){ vec2 w=position.xz; gl_Position=' + clip + '; }', 'void main(){ o=vec4(0.,0.,1.,0.); }', true);
-  add(quads(n, { seg: [s, 4] }), wm); for (const g of o.snow) add(g, sm); for (const g of o.pave) add(g, pm); const map = target(THREE.UnsignedByteType); draw(map, scene); scene.clear(); for (const m of [lm, wm, sm, pm]) m.dispose();
+  add(quads(n, { seg: [s, 4] }), wm); for (const g of o.snow) add(g, sm); for (const g of o.pave) add(g, pm); const map = target(THREE.UnsignedByteType); draw(map, scene); drop(o.snow.length + o.pave.length); scene.clear(); for (const m of [lm, wm, sm, pm]) m.dispose();
 
   // Maaiveld
   const h = new Uint16Array(o.ground.heights.length); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(o.ground.heights[i] / 100);
   const g = new THREE.DataTexture(h, o.ground.nx, o.ground.nz, THREE.RedFormat, THREE.HalfFloatType); g.minFilter = g.magFilter = THREE.LinearFilter; g.unpackAlignment = 1; g.needsUpdate = true;
   const c = o.ground.cell; city.uCityGroundBox.value.set(minX - c / 2, minZ - c / 2, 1 / (o.ground.nx * c), 1 / (o.ground.nz * c));
+  for (const m of maps) m.dispose(); maps = [light, map, g];
   city.uCityLight.value = light.texture; city.uCityMap.value = map.texture; city.uCityGround.value = g; city.uCityPar.value.x = o.iceY; city.uCityPar.value.y = 1;
 }

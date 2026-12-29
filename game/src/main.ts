@@ -22,7 +22,8 @@ import { CityMap, loadLayers } from './ui/map';
 import { HousePlate } from './ui/plate';
 import { UI, arrive, isTouch, spots } from './ui';
 import { Collision } from './world/collision';
-import { geometryOf, loadBodies, loadWorld } from './world/load';
+import { geometryOf, loadBodies, loadWorld, type Part } from './world/load';
+import { NEAR, Stream } from './world/stream';
 import type { Seen } from './camera';
 
 const STEP = 1 / 60;
@@ -46,7 +47,9 @@ async function start(ui: UI) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 2 : 1));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.1, 3000);
 
-  const progress = tracker(ui), net = loadWorld(progress('net')), bodies = loadBodies(quality), layers = loadLayers();
+  const progress = tracker(ui), begin: XZ = query.has('x') ? [Number(query.get('x')), Number(query.get('z'))] : ui.spot.at,
+    // Tests and pictures jump all over the map, so they wait for all of it; ?delen loads in parts there too.
+    net = loadWorld(begin, tests && !query.has('delen') ? Infinity : NEAR, progress('net')), bodies = loadBodies(quality), layers = loadLayers();
   const [data, { look: module, landmarks }] = await Promise.all([net.data, loadParts()]);
   const look = module.createLook({ renderer, scene, camera, quality, iceY: data.iceY });
   // Foto van echt metselwerk; ?foto=0 zet hem uit. Komt pas na de start binnen en houdt het laden niet op.
@@ -78,22 +81,28 @@ async function start(ui: UI) {
 
   const own: Partial<Record<string, MaterialName>> = { pave: 'road', berg: 'snow', coping: 'snow', rail: 'bridge' };
   const extra: Record<string, THREE.Material> = klunMaterials(), snowGround: THREE.BufferGeometry[] = [], paveGround: THREE.BufferGeometry[] = [], glow: LightSource[] = [], walls: THREE.Mesh[] = [], ground = new Set<THREE.Object3D>(), VIEW = 1000;
-  for (const [i, e] of data.meshes.entries()) {
-    progress('city')((0.6 * i) / data.meshes.length);
-    if (e.deck !== undefined && hiddenDecks.has(e.deck)) continue;
-    await breathe();
-    const materials = look.materials as Record<string, THREE.Material | undefined>;
-    const mesh = new THREE.Mesh(geometryOf(world, e, noMesh), materials[e.layer] ?? extra[e.layer] ?? materials[own[e.layer] ?? 'snow']);
-    if (e.layer === 'wall') walls.push(mesh);
-    if (e.layer === 'snow') snowGround.push(mesh.geometry); else if (e.layer === 'road' || e.layer === 'pave') paveGround.push(mesh.geometry);
-    mesh.name = `${e.layer} ${e.tile}`; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
-    mesh.castShadow = ['wall', 'roof', 'bridge', 'rail', 'quay', 'hout', 'berg'].includes(e.layer);
-    scene.add(mesh);
-    // Along the diep to the Euroborg the map is over 3 km long: what lies this far away is gone in the haze, and behind the houses.
-    if (e.layer !== 'ice') { mesh.geometry.computeBoundingSphere(); const { center, radius } = mesh.geometry.boundingSphere!; distant.push({ object: mesh, center, reach: radius + VIEW }); ground.add(mesh); }
+  /** Builds the meshes of one part of the map; they are not in the scene yet. */
+  const buildPart = async (part: Part, pause: () => Promise<void>) => {
+    const out: THREE.Mesh[] = [], materials = look.materials as Record<string, THREE.Material | undefined>;
+    for (const e of part.meshes) {
+      if (e.deck !== undefined && hiddenDecks.has(e.deck)) continue;
+      await pause();
+      const mesh = new THREE.Mesh(geometryOf(part, e, noMesh), materials[e.layer] ?? extra[e.layer] ?? materials[own[e.layer] ?? 'snow']);
+      if (e.layer === 'snow') snowGround.push(mesh.geometry); else if (e.layer === 'road' || e.layer === 'pave') paveGround.push(mesh.geometry);
+      mesh.name = `${e.layer} ${e.tile}`; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
+      mesh.castShadow = ['wall', 'roof', 'bridge', 'rail', 'quay', 'hout', 'berg'].includes(e.layer);
+      // Along the diep to the Euroborg the map is over 3 km long: what lies this far away is gone in the haze, and behind the houses.
+      if (e.layer !== 'ice') { const { center, radius } = mesh.geometry.boundingSphere!; distant.push({ object: mesh, center, reach: radius + VIEW }); ground.add(mesh); }
+      out.push(mesh);
+    }
+    return out;
+  };
+  for (const [i, part] of world.parts.entries()) {
+    progress('city')((0.6 * i) / world.parts.length);
+    for (const m of await buildPart(part, breathe)) { scene.add(m); if (m.name.startsWith('wall')) walls.push(m); }
   }
+  world.parts = [];
   scene.add(klunSigns(data.signs, data.iceY));
-  world.data.meshes = [];
   // Berths where a landmark already put a real ship stay empty.
   const taken = placed.flatMap((l) => l.colliders ?? []).filter((c) => c.y0 < data.iceY + 1);
   // The Vismarkt draws its own trees, on the same spots.
@@ -124,20 +133,23 @@ async function start(ui: UI) {
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < 1.2;
   });
-  const shops = (module.openShops?.(walls, streetInFront(data)) ?? []).filter((s) => !behind(s.x, s.z)); await breathe();
+  const inFront = streetInFront(data), openShops = (w: THREE.Mesh[]) => (module.openShops?.(w, inFront) ?? []).filter((s) => !behind(s.x, s.z));
+  const shops = openShops(walls); await breathe();
   // The ridge of snow at the edge of the city would bury a name board.
   const inTown = <T extends { x: number; z: number }>(l: T[]) => l.filter((s) => collision.inArea(s.x, s.z) || !collision.nearest(s.x, s.z, 6, ['end']));
   const snacks = placeStalls(data, collision); glow.push(...snacks.light);
   const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placeBystanders(data, shops, collision)]; await breathe();
   // Rooms behind the lit windows, and their light on the street.
-  for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
-  look.setCity?.({
+  const dress = (o: THREE.Object3D) => { glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); };
+  for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls]) { await breathe(); dress(o); }
+  const cityLight = () => look.setCity?.({
     bounds: data.bounds, buildings: data.buildings.flatMap((b) => b.solid?.flat() ?? b.r), ground: { heights: world.heights, nx: data.terrain.nx, nz: data.terrain.nz, cell: data.terrain.cell }, snow: snowGround, pave: paveGround,
     sources: [...lamps.map((l) => ({ x: l.x, y: l.y + (l.head ?? 3.62), z: l.z, power: 3.2, reach: 20 })), ...glow],
   });
+  cityLight();
   const paths = placeWalkers(data, collision, crowding); await breathe();
   const props: Prop[] = [], people = await bodies; if (people) module.loadBodies?.(people.list, people.data);
-  for (const [i, make] of [() => module.createTrees?.(trees), () => module.createLamps?.(lamps), () => buildLanterns(lights.arms, lights.cables), () => module.createBoats?.(boats), () => module.createFestoons?.(festoons.strings), () => module.createSmoke?.(placeSmoke(data, hidden)), () => module.createShopfronts?.(onLevelGround(inTown(shops), collision), street.chalk), () => module.createStreetProps?.(street.bikes, street.planters), () => module.createStalls?.(snacks.stalls), () => module.createIcicles?.(walls), () => module.createGables?.(walls, look.materials.wall!, streetInFront(data)), () => module.createZopie?.(snacks.zopie), () => module.createPeople?.(paths, stands)].entries()) { progress('city')(0.6 + i * 0.04); await breathe(); const p = make(); if (p) props.push(p); }
+  for (const [i, make] of [() => module.createTrees?.(trees), () => module.createLamps?.(lamps), () => buildLanterns(lights.arms, lights.cables), () => module.createBoats?.(boats), () => module.createFestoons?.(festoons.strings), () => module.createSmoke?.(placeSmoke(data, hidden)), () => module.createShopfronts?.(onLevelGround(inTown(shops), collision), street.chalk), () => module.createStreetProps?.(street.bikes, street.planters), () => module.createStalls?.(snacks.stalls), () => module.createIcicles?.(walls), () => module.createGables?.(walls, look.materials.wall!, inFront), () => module.createZopie?.(snacks.zopie), () => module.createPeople?.(paths, stands)].entries()) { progress('city')(0.6 + i * 0.04); await breathe(); const p = make(); if (p) props.push(p); }
   props.push(boards); look.skipReflection?.(boards.object);
   { const p = buildOutside(module.shared); props.push(p); look.skipReflection?.(p.object); }
   const edge = buildEdge(data, (x, z) => collision.groundAt(x, z), scene); props.push(edge); look.skipReflection?.(edge.object);
@@ -160,6 +172,20 @@ async function start(ui: UI) {
   addEventListener('orientationchange', () => setTimeout(() => scrollTo(0, 0), 300));
   // Two thumbs on the glass must not zoom the page.
   addEventListener('gesturestart', (e) => { if (ui.view === 'spel') e.preventDefault(); });
+
+  // The rest of the map comes in while you skate, dressed like the first part. Only the people keep to what was there at the start.
+  let worked = 0; // work for at most a few milliseconds between two frames
+  const pause = async () => { if (performance.now() - worked > 6) { await new Promise((r) => setTimeout(r)); worked = performance.now(); } };
+  const stream = new Stream(world.later, async (part) => {
+    const meshes = await buildPart(part, pause), w = meshes.filter((m) => m.name.startsWith('wall')), more: (Prop | undefined)[] = [];
+    if (w.length) {
+      const s = openShops(w); await pause(); for (const m of w) { dress(m); await pause(); }
+      const { bikes, planters, chalk } = placeStreetLife({ streets: [] }, s, collision); shops.push(...s);
+      for (const make of [() => s.length ? module.createShopfronts?.(onLevelGround(inTown(s), collision), chalk) : undefined, () => bikes.length + planters.length ? module.createStreetProps?.(bikes, planters) : undefined, () => module.createIcicles?.(w), () => module.createGables?.(w, look.materials.wall!, inFront)]) { more.push(make()); await pause(); }
+    }
+    while (museum?.hall) await new Promise((r) => setTimeout(r, 500)); // in the museum the city is hidden
+    for (const m of meshes) { scene.add(m); m.updateMatrixWorld(); } for (const p of more) if (p) { props.push(p); scene.add(p.object); }
+  }, cityLight);
 
   // From the start screen the camera glides to its place behind the player.
   const glide = { t: 1, from: new THREE.Vector3(), turn: new THREE.Quaternion(), fov: 60 };
@@ -208,7 +234,7 @@ async function start(ui: UI) {
     if (player.state.braking && !inside) look.tracks?.spray?.(shown, drift.set(player.vel.x, 0, player.vel.y), Math.min(1, player.speed / 8));
     if (!inside) for (const d of distant) d.object.visible = Math.hypot(d.center.x - shown.x, d.center.z - shown.z) < d.reach;
     if (!inside) for (const p of props) p.update?.(dt, shown);
-    look.update(dt, elapsed, shown);
+    look.update(dt, elapsed, shown); if (open && !inside) stream.update(dt, shown.x, shown.z);
     plate.update(elapsed); ui.update(dt, shown.x, shown.z);
     if (ui.view !== 'start') sound.update(dt, { ...player.state, position: shown, camera, feet: character.feet, ground: floor.kind, covered: floor.ceiling < Infinity, indoors: inside ? { hall: inside, cheer: museum!.cheer } : undefined });
   };
@@ -223,7 +249,10 @@ async function start(ui: UI) {
       frame(0); await look.prepare?.([]); draw(0);
     } finally { busy = false; }
   };
-  const moved = () => { before.copy(player.pos); headed = player.heading; ducked = player.duck; shown.copy(player.pos); rest = 0; glide.t = 1; follow.snap(player); };
+  const moved = () => { before.copy(player.pos); headed = player.heading; ducked = player.duck; shown.copy(player.pos); rest = 0; glide.t = 1; follow.snap(player);
+    // After a jump to the other side of the map the picture stays covered until the surroundings are there.
+    if (open && !busy && stream.missing(shown.x, shown.z)) { busy = true; void ui.behind(() => stream.reach(shown.x, shown.z)).catch((e) => { console.warn('deel van de kaart niet binnen', e); }).finally(() => { busy = false; }); }
+  };
   ui.ready({
     data, player, collision, input, map, moved,
     setTime: (name, seconds) => look.setTime?.(name, seconds),
@@ -237,8 +266,8 @@ async function start(ui: UI) {
   before.copy(player.pos); frame(0); draw(0);
 
   // Used by tools/drive.mjs: steps the game without the clock.
-  Object.assign(window, { spel: { character, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum, get museum() { return museum; } } });
-  if (tests) return ui.reveal();
+  Object.assign(window, { spel: { character, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, stream, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum, get museum() { return museum; } } });
+  if (tests) { open = query.has('delen'); return ui.reveal(); }
   await look.prepare?.(scene.children.filter((o) => !props.some((p) => p.object === o) && o !== character.object), progress('card'));
 
   // Behind the loading screen the game already runs, until it runs smoothly at a quality this computer can keep up with.

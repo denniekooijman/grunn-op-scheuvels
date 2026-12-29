@@ -14,11 +14,9 @@ export interface MeshEntry {
 }
 export interface WorldData {
   placeholder: boolean; iceY: number;
-  /** Sections of world.bin that tools/pack.mjs rewrote: [offset, length, bytes per value, stride, scale]. */
-  packed?: [number, number, number, number, number][];
   bounds: { minX: number; minZ: number; maxX: number; maxZ: number };
-  terrain: { at: Slice; nx: number; nz: number; cell: number };
-  meshes: MeshEntry[]; water: Poly[]; decks: Deck[];
+  terrain: { nx: number; nz: number; cell: number };
+  water: Poly[]; decks: Deck[];
   quays: number[]; rails: number[]; ends: number[]; blocks: number[]; limits: number[];
   /** The closed edge: crush barriers (two ends and 1 for one with a sign), and the lines the mist hangs over. */
   barriers: number[]; mist: number[][];
@@ -31,9 +29,15 @@ export interface WorldData {
   streets: { name: string; kind?: string; line: XZ[] }[];
   obstacles: { kind: string; outer: XZ[]; y0: number; y1: number }[];
 }
-export interface World { data: WorldData; bin: ArrayBuffer; heights: Int16Array }
+/** One file with geometry; `box` is what it covers (x0, z0, x1, z1), null for the file that is always needed. */
+export interface PartInfo { file: string; size: number; box: [number, number, number, number] | null }
+/** Sections that tools/pack.mjs rewrote: [offset, length, bytes per value, stride, scale]. */
+type Packed = [number, number, number, number, number][];
+export interface Part { meshes: MeshEntry[]; bin: ArrayBuffer; terrain?: Slice }
+/** `parts` have arrived; `later` still has to be fetched, see stream.ts. */
+export interface World { data: WorldData; heights: Int16Array; parts: Part[]; later: PartInfo[] }
 
-/** world.bin is gzipped by the bake step, so any plain file host serves it small. */
+/** The files are gzipped by the bake step, so any plain file host serves them small. */
 function unpack(b: ArrayBuffer): Promise<ArrayBuffer> | ArrayBuffer {
   const head = new Uint8Array(b, 0, 2);
   if (head[0] !== 0x1f || head[1] !== 0x8b) return b;
@@ -41,7 +45,7 @@ function unpack(b: ArrayBuffer): Promise<ArrayBuffer> | ArrayBuffer {
 }
 
 /** Undoes tools/pack.mjs, in place. A scale means the values were floats. */
-function restore(bin: ArrayBuffer, sections: NonNullable<WorldData['packed']>): ArrayBuffer {
+function restore(bin: ArrayBuffer, sections: Packed): ArrayBuffer {
   for (const [at, n, size, stride, scale] of sections) {
     const bytes = new Uint8Array(bin, at, n * size).slice(), steps = new Int32Array(stride);
     const out = scale ? new Float32Array(bin, at, n) : size === 2 ? new Uint16Array(bin, at, n) : new Uint32Array(bin, at, n);
@@ -56,11 +60,11 @@ function restore(bin: ArrayBuffer, sections: NonNullable<WorldData['packed']>): 
   return bin;
 }
 
-/** Reads a file and reports the share that has arrived; the size is a guess when the server does not send it. */
-async function read(r: Response, onProgress?: (f: number) => void): Promise<ArrayBuffer> {
-  if (!r.body || !onProgress) return r.arrayBuffer();
-  const total = Number(r.headers.get('Content-Length')) || 8e6, parts: Uint8Array<ArrayBuffer>[] = [], reader = r.body.getReader(); let got = 0;
-  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProgress(Math.min(1, got / total)); }
+/** Reads a file and reports how many bytes have arrived. */
+async function read(r: Response, onBytes?: (n: number) => void): Promise<ArrayBuffer> {
+  if (!r.body || !onBytes) return r.arrayBuffer();
+  const parts: Uint8Array<ArrayBuffer>[] = [], reader = r.body.getReader();
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); onBytes(value.length); }
   return new Blob(parts).arrayBuffer();
 }
 
@@ -69,10 +73,25 @@ async function get(name: string) {
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   return r;
 }
-/** The description arrives long before the numbers, so building can start in between. */
-export function loadWorld(onProgress?: (f: number) => void): { data: Promise<WorldData>; world: Promise<World> } {
-  const data = get('world.json').then((r) => r.json() as Promise<WorldData>), bytes = get('world.bin').then((r) => read(r, onProgress)).then(unpack);
-  const world = Promise.all([data, bytes]).then(([data, bin]) => { restore(bin, data.packed ?? []); return { data, bin, heights: new Int16Array(bin, ...data.terrain.at) }; });
+/** A file starts with the length of its description, then the description, then the numbers it points into. */
+function open<T>(bin: ArrayBuffer): { head: T; body: ArrayBuffer } {
+  const n = new DataView(bin).getUint32(0, true); return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))) as T, body: bin.slice(4 + n) };
+}
+export async function loadPart(p: PartInfo, onBytes?: (n: number) => void): Promise<Part> {
+  const { head: { packed, ...rest }, body } = open<Omit<Part, 'bin'> & { packed: Packed }>(await unpack(await read(await get(p.file), onBytes)));
+  return { ...rest, bin: restore(body, packed) };
+}
+/** Metres from a point to the edge of a part; 0 inside it and for the part that is always needed. */
+export const metresTo = ({ box }: PartInfo, x: number, z: number) => (box ? Math.hypot(Math.max(box[0] - x, x - box[2], 0), Math.max(box[1] - z, z - box[3], 0)) : 0);
+
+/** Fetches the parts within `reach` metres of a point. The collision data arrives before the numbers, so building can start in between. */
+export function loadWorld([x, z]: XZ, reach: number, onProgress?: (f: number) => void): { data: Promise<WorldData>; world: Promise<World> } {
+  const data = get('world.json').then((r) => r.json() as Promise<WorldData>);
+  const world = get('parts.json').then((r) => r.json() as Promise<PartInfo[]>).then(async (list) => {
+    const now = list.filter((p) => metresTo(p, x, z) <= reach), total = now.reduce((s, p) => s + p.size, 0); let got = 0;
+    const parts = await Promise.all(now.map((p) => loadPart(p, (n) => { got += n; onProgress?.(Math.min(1, got / total)); }))), base = parts.find((p) => p.terrain)!;
+    return { data: await data, parts, later: list.filter((p) => !now.includes(p)), heights: new Int16Array(base.bin, ...base.terrain!) };
+  });
   world.catch(() => {}); // reported where it is awaited
   return { data, world };
 }
@@ -80,14 +99,13 @@ export function loadWorld(onProgress?: (f: number) => void): { data: Promise<Wor
 /** The people, built beforehand by tools/bodies.mjs: a list of parts and the numbers they point into. */
 export async function loadBodies(quality: Quality): Promise<{ list: unknown[]; data: ArrayBuffer } | null> {
   try {
-    const bin = await unpack(await (await get(`bodies-${quality}.bin`)).arrayBuffer()), n = new DataView(bin).getUint32(0, true);
-    const { list, sections } = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))) as { list: unknown[]; sections: NonNullable<WorldData['packed']> };
-    return { list, data: restore(bin.slice(4 + n), sections) };
+    const { head: { list, sections }, body } = open<{ list: unknown[]; sections: Packed }>(await unpack(await (await get(`bodies-${quality}.bin`)).arrayBuffer()));
+    return { list, data: restore(body, sections) };
   } catch (e) { console.warn(`bodies-${quality}.bin ontbreekt, de lichamen worden hier gebouwd`, e); return null; }
 }
 
 /** Builds the geometry of one mesh, leaving out the buildings that a landmark replaces. */
-export function geometryOf(w: World, e: MeshEntry, hidden: Set<number>): THREE.BufferGeometry {
+export function geometryOf(w: Part, e: MeshEntry, hidden: Set<number>): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(), { bin } = w;
   const position = new Float32Array(bin, ...e.position);
   g.setAttribute('position', new THREE.BufferAttribute(position, 3));
