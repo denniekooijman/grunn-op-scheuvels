@@ -114,7 +114,9 @@ function abutments(k: Kit, b: Bridge, ext: (i: number, j: number, d: number) => 
     hexa(k, 'plain', st, [g0, g1, b1, b0], top - 0.28, top, '2');
     hexa(k, 'plain', b.wall.plinth ?? 0x8d877c, [g0, g1, f1, f0], -0.3, 0.92, 'b2');
     hexa(k, wm, b.wall.color, [m0, m1, b1, b0], top, b.deck - 0.24, 'tb2');
-    col.push({ outer: [f0, f1, b1, b0], y0: -0.5, y1: b.deck - 0.15 });
+    // Where a ramp starts right beside the corner, the solid part ends a metre earlier.
+    const free = (p: P2, q: P2, at: P2): P2 => (inGap(at, 0.1) ? mix(p, q, 1 / dist(p, q)) : p);
+    col.push({ outer: [free(f0, f1, b0), free(f1, f0, b1), free(b1, b0, b1), free(b0, b1, b0)], y0: -0.5, y1: b.deck - 0.15 });
     const q = b.corner;
     if (q)
       for (const [a, o] of [[b.lines[i][0], b.lines[i][1]], [b.lines[i][1], b.lines[i][0]]] as const) {

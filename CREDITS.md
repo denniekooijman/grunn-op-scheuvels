@@ -33,6 +33,10 @@ Facades and bridges were drawn by hand in code, with reference to photos on Wiki
 and, for part of the Grote Markt, the maker's own screenshots of street imagery. No photo or texture from those images is
 in the repo or in the game.
 
+Around the Oosterhaven the reference photos on Wikimedia Commons were by Wutsje (CC BY-SA), Kris Roderburg for the
+Rijksdienst voor het Cultureel Erfgoed (CC BY-SA 4.0), Elvesham (CC BY-SA 4.0) and JoeyT (public domain). The Graansilo
+follows photos supplied by a contributor. None of them is in this repository or used as a texture.
+
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
   names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary
