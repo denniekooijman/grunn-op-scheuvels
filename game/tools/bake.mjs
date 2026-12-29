@@ -35,9 +35,8 @@ const warnings = [];
 const nx = Math.floor((bounds.maxX - bounds.minX) / G) + 1;
 const nz = Math.floor((bounds.maxZ - bounds.minZ) / G) + 1;
 const X0 = bounds.minX, Z0 = bounds.minZ, X1 = X0 + (nx - 1) * G, Z1 = Z0 + (nz - 1) * G;
-const heights = new Int16Array(nx * nz);
+const heights = new Int16Array(nx * nz), t = read('terrain');
 {
-  const t = read('terrain');
   if (t) {
     const raw = fs.readFileSync(path.join(input, 'terrain.bin'));
     const src = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
@@ -63,8 +62,9 @@ const heights = new Int16Array(nx * nz);
     }
   }
   // The quay always stands clear of the ice, also where the height data has a hole.
-  const min = Math.round((iceY + 0.7) * 100);
-  for (let i = 0; i < heights.length; i++) if (heights[i] < min) heights[i] = min;
+  // Only where the map says so (`low`: the paths down to the underpass at Europapark station) may the ground lie below the ice.
+  const min = Math.round((iceY + 0.7) * 100), low = polyIndex((t?.low ?? []).map((outer) => ({ outer, holes: [] })));
+  for (let i = 0; i < heights.length; i++) if (heights[i] < min && !low(X0 + (i % nx) * G, Z0 + Math.floor(i / nx) * G)) heights[i] = min;
 }
 // Under houses the height map is a guess, and next to them that leaves a hump or a pit of a metre in some streets. There the ground follows its surroundings.
 {

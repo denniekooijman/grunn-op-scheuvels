@@ -8,4 +8,4 @@ Still open:
 1. The bridges at the ring road, Verlengde Winschoterdiep and Nanningapad were drawn from aerial photos: street-level photos would help.
 2. Loading in parts: the geometry now comes in squares (`game/src/world/stream.ts`). The collision data (`world.json`) and the
    landmarks are still loaded in one go.
-3. The new motorway tunnel beside the canal and the buildings around the stadium have no model of their own.
+3. The new motorway tunnel beside the canal has no model of its own, and neither have the houses around the Cascadeplein and De Brink.

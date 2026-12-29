@@ -19,6 +19,8 @@ The two lines in bold must be visible in the game (3DBAG asks for bottom right o
 ## Good to know
 - The map runs along the Oude Winschoterdiep to the Euroborg (`EUROBORG` and `CUT` in `scripts/area.py`). The motorway next to
   it dives under the canal in a tunnel; the height data (2020-2022) is older than that tunnel.
+- Around the Euroborg the map also covers the Europapark, its station and the Europatoren (`EUROPAPARK`, `PERRONS`, `EUROPATOREN`). The
+  paths to the station underpass lie below the ice level. Ground is never lower than the ice, except inside `VERDIEPT` (`low` in `terrain.json`).
 - The deck of the Van Julsinghabrug is raised in the game (`OPGETILD` in `scripts/build_core.py`): the real one is too low to
   duck under and there is no room to walk around it.
 - The ice is at NAP +0.53 m, the target level of the Eemskanaal water system. It is one continuous surface under all bridges.

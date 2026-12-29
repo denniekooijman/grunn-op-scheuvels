@@ -46,6 +46,10 @@ For the Euroborg, its towers and De Oosterpoort they were by Wutsje, Bouwe Brouw
 a contributor. The Stadsschouwburg follows photos by Wutsje (CC BY-SA 4.0), Piet Kramer (public domain) and the Rijksdienst voor
 het Cultureel Erfgoed (CC BY-SA 4.0).
 
+Station Groningen Europapark follows photos by Wutsje, Bouwe Brouwer and Spoorjan (CC BY-SA 3.0), Hardscarf, Smiley.toerist and
+Sneeuwvlakte (CC BY-SA 4.0). The offices at Winschoterdiep 70, Europaweg 27 (Europatoren) and Van Elmptstraat 2-14 follow photos by
+Wutsje (CC BY-SA 3.0 and 4.0) and Eg-T2g (CC BY-SA 3.0).
+
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
   names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary

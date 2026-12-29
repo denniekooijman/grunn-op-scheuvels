@@ -38,9 +38,10 @@ def main():
             w = a[max(rr - 2, 0):rr + 2, max(cc - 2, 0):cc + 2]; w = w[~np.isnan(w)]
             if len(w) > 2: g[r, c] = np.median(w)
     hole = np.isnan(g); ix = ndimage.distance_transform_edt(hole, return_distances=False, return_indices=True); f = g[tuple(ix)]
-    s = ndimage.gaussian_filter(f, 2.0); f = np.where(hole, s, ndimage.gaussian_filter(f, .5)); f = np.maximum(f, ICE_Y + .35)
+    s = ndimage.gaussian_filter(f, 2.0); f = np.where(hole, s, ndimage.gaussian_filter(f, .5)); 
+    laag = ~geometry_mask([VERDIEPT], f.shape, from_origin(x0 - CELL / 2, y1 + CELL / 2, CELL, CELL)); f = np.where(laag, f, np.maximum(f, ICE_Y + .35))
     (OUT / 'terrain.bin').write_bytes(np.round(f * 100).astype('<i2').tobytes())
-    (OUT / 'terrain.json').write_text(json.dumps({'x0': x0 - OX, 'z0': OY - y1, 'cell': CELL, 'nx': nx, 'nz': nz, 'unit': 'cm NAP', 'file': 'terrain.bin'}))
+    (OUT / 'terrain.json').write_text(json.dumps({'x0': x0 - OX, 'z0': OY - y1, 'cell': CELL, 'nx': nx, 'nz': nz, 'unit': 'cm NAP', 'file': 'terrain.bin', 'low': [pj(VERDIEPT)['outer']]}))
     print('terrain', nx, nz, f.min(), f.max())
     H = lambda x, y: float(f[min(max(round((y1 - y) / CELL), 0), nz - 1), min(max(round((x - x0) / CELL), 0), nx - 1)])
     # -- oppervlakken

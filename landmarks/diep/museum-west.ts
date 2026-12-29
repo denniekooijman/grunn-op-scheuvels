@@ -152,6 +152,7 @@ export const west = onIsland({
     ...climb.map((s) => collider(s.r, 0, s.y - 0.45)),
   ],
   jetties: [floor(landing, LAND), floor(gangway, LAND)],
-  walkable: [...climb.map((s) => floor(s.r, s.y)), ...tops, floor(grow(0), TOP), ...ashore],
+  // Whoever jumps onto the batter stands on it, instead of sinking through it to the ice.
+  walkable: [floor(grow(OUT + 0.05), LAND - 0.05), ...climb.map((s) => floor(s.r, s.y)), ...tops, floor(grow(0), TOP), ...ashore],
   gaps: [floor(rect(-65.2, -32, -60.8, -23.5), 0).outer],
 }, [CU, CV], draw);

@@ -5,7 +5,7 @@ import { sides } from '../centrum/parts';
 import type { Landmark } from '../centrum/types';
 import { ccw, muur, pui, raam, type XZ } from './hulp';
 
-function gebouw(id: string, name: string, pand: string, plan: XZ[], ground: number, top: number, seed: number, teken: (k: Kit, q: P2[], w: XZ[], r: () => number) => void): Landmark {
+export function gebouw(id: string, name: string, pand: string, plan: XZ[], ground: number, top: number, seed: number, teken: (k: Kit, q: P2[], w: XZ[], r: () => number) => void): Landmark {
   const w = ccw(plan), c: XZ = [w.reduce((s, p) => s + p[0], 0) / w.length, w.reduce((s, p) => s + p[1], 0) / w.length];
   return {
     id, name, replaces: pand ? [`00141000${pand}`] : [], position: [c[0], ground, c[1]], rotationY: 0, colliders: [{ outer: w, y0: ground - 1.5, y1: ground + top }],
@@ -13,8 +13,8 @@ function gebouw(id: string, name: string, pand: string, plan: XZ[], ground: numb
   };
 }
 /** Als `sides`, maar x begint links op 0. */
-const wanden = (k: Kit, q: P2[], fn: (len: number, i: number) => void) => sides(k, q, 0, (len, i) => k.at(-len / 2, 0, 0, 0, () => fn(len, i)));
-const inzet = (q: P2[], d: number): P2[] => q.map((p, i) => {
+export const wanden = (k: Kit, q: P2[], fn: (len: number, i: number) => void) => sides(k, q, 0, (len, i) => k.at(-len / 2, 0, 0, 0, () => fn(len, i)));
+export const inzet = (q: P2[], d: number): P2[] => q.map((p, i) => {
   const a = q[(i + q.length - 1) % q.length], b = q[(i + 1) % q.length], n = (s: P2, t: P2): P2 => { const l = Math.hypot(t[0] - s[0], t[1] - s[1]); return [(t[1] - s[1]) / l, -(t[0] - s[0]) / l]; };
   const m = n(a, p), o = n(p, b), e = 1 + m[0] * o[0] + m[1] * o[1]; return [p[0] + ((m[0] + o[0]) / e) * d, p[1] + ((m[1] + o[1]) / e) * d];
 });
