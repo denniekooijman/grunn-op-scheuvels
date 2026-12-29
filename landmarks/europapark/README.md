@@ -6,6 +6,7 @@
 |---|---|
 | `stadion.ts` | The Euroborg: ribbed concrete facade with round windows, two rings of stands, roof, floodlights and pitch |
 | `torens.ts` | The apartment towers De Stoker and De Brander, on the water south of the stadium |
+| `sportcentrum.ts` | Sportcentrum Europapark: two stacked layers of ribbed cladding and glass. South of the walking area, so seen from the ice; the east side is a guess |
 
 You can walk in. The square around the stadium lies halfway up the stands, so its gates lead straight onto the concourse,
 from where you look down on the pitch. A railing keeps you off the stands and the pitch.
