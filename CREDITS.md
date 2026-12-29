@@ -37,6 +37,9 @@ Around the Oosterhaven the reference photos on Wikimedia Commons were by Wutsje 
 Rijksdienst voor het Cultureel Erfgoed (CC BY-SA 4.0), Elvesham (CC BY-SA 4.0) and JoeyT (public domain). The Graansilo and
 Sportcentrum Europapark follow photos supplied by a contributor. None of them is in this repository or used as a texture.
 
+Along the Oude Winschoterdiep they were by Wutsje, Kevster and Rickazio (CC BY-SA 3.0), Hardscarf (CC BY-SA 4.0), Sjaak Kempe
+(CC BY 2.0), Andre Hosper (CC BY 4.0) and Gerardus (public domain).
+
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
   names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary
