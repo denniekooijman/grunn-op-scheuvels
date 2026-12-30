@@ -46,7 +46,7 @@ def main():
     print('terrain', nx, nz, f.min(), f.max())
     H = lambda x, y: float(f[min(max(round((y1 - y) / CELL), 0), nz - 1), min(max(round((x - x0) / CELL), 0), nx - 1)])
     # -- oppervlakken
-    far = unary_union([g_ for g_, p in bgt('waterdeel') if g_.area > 60 and p['type'] != 'greppel, droge sloot']).intersection(ground).difference(i.buffer(.4)).buffer(-1).buffer(1)
+    far = unary_union([g_ for g_, p in bgt('waterdeel') if g_.area > 60 and p['type'] != 'greppel, droge sloot']).difference(DUO).intersection(ground).difference(i.buffer(.4)).buffer(-1).buffer(1)
     far = unary_union([q for q in polys(far) if q.area > 40])      # water voorbij de afsluitingen: wel te zien, niet te schaatsen
     land = ground.difference(i).difference(far); K = collections.defaultdict(list)
     fn = {'voetpad': 'pavement', 'voetpad op trap': 'pavement', 'fietspad': 'cycle', 'voetgangersgebied': 'square', 'spoorbaan': 'rail'}
@@ -140,7 +140,7 @@ def main():
     dump('addresses.json', {s: sorted(v.values(), key=key) for s, v in sorted(ad.items())}); print('adressen', sum(map(len, ad.values())))
     dump('ground.json', [pj(ground.simplify(.5))])
     b = ground.bounds; sizes = {q.name: q.stat().st_size for q in OUT.iterdir() if q.is_file() and q.name != 'manifest.json'}
-    m = {'version': 1, 'built': datetime.date.today().isoformat(), 'crs': 'EPSG:28992', 'origin': [OX, OY], 'bounds': {'minX': round(b[0] - OX, 1), 'minZ': round(OY - b[3], 1), 'maxX': round(b[2] - OX, 1), 'maxZ': round(OY - b[1], 1)}, 'iceY': ICE_Y,
+    m = {'version': 1, 'built': datetime.date.today().isoformat(), 'crs': 'EPSG:28992', 'origin': [OX, OY], 'bounds': {'minX': round(b[0] - OX, 1), 'minZ': round(OY - b[3], 1), 'maxX': round(b[2] - OX, 1), 'maxZ': round(OY - b[1], 1)}, 'iceY': ICE_Y, 'walk': [pj(q) for q in polys(TE_VOET)],
          'files': {k.split('.')[0] if k != 'terrain.bin' else 'terrainBin': k for k in sizes}, 'tileSize': TILE, 'tiles': sorted(q.stem for q in (OUT / 'tiles').glob('*.glb')),
          'sources': [
             {'name': '3DBAG', 'license': 'CC BY 4.0', 'licenseUrl': 'https://creativecommons.org/licenses/by/4.0/', 'credit': '© 3DBAG by tudelft3d and 3DGI', 'url': 'https://docs.3dbag.nl/en/copyright/', 'modified': True, 'required': True},

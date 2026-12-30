@@ -434,7 +434,9 @@ const limits = [], barriers = [], mist = [];
 if (!manifest.placeholder) {
   const ring = polygonsOf(water).sort((a, b) => Math.abs(signedArea(b.outer)) - Math.abs(signedArea(a.outer)))[0];
   // The square in front of the station belongs to it too, up to the doors, and so does the raised square around the Euroborg.
-  const reach = union([...inset([signedArea(ring.outer) > 0 ? ring.outer : [...ring.outer].reverse()], -45), ...rect(45, 560, 285, 676), ...rect(1830, 965, 2118, 1318)]);
+  const reach = union([...inset([signedArea(ring.outer) > 0 ? ring.outer : [...ring.outer].reverse()], -45), ...rect(45, 560, 285, 676), ...rect(1830, 965, 2118, 1318),
+    // And what the map data names as walkable further from the ice: from the station Europapark to the garden at the Kempkensberg.
+    ...(manifest.walk ?? []).map((p) => (signedArea(p.outer) > 0 ? p.outer : [...p.outer].reverse()))]);
   const area = intersect(reach, rect(X0 + 4, Z0 + 4, X1 - 4, Z1 - 4));
   for (const r of area) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; limits.push([...p, ...q]); });
   const models = landmarkColliders();

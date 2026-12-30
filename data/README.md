@@ -24,7 +24,9 @@ The two lines in bold must be visible in the game (3DBAG asks for bottom right o
 - The ice also runs along the Eemskanaal to just past the Sontbrug, and the map covers the Sontweg between the city and that bridge
   (`CUT` and `SONTWEG` in `scripts/area.py`). All sources are fetched up to RD x 236200 (`BB` in `scripts/common.py`).
   East of the bridge the ground model has a gap under the ramp; there the surface model is used (`OPRIT`).
-- `buildings.json`: `back: 1` marks a building just behind the first row (within 25 m). It fills the view between houses; you cannot
+- South of the station Europapark the map covers the offices at the Kempkensberg with their garden (`DUO` in `scripts/area.py`). The
+  Sterrebos park next to it is left out on purpose.
+- `buildings.json`: `back: 1` marks a building just behind the first row (within 25 m of it, or within 45 m of the area). It fills the view between houses; you cannot
   walk around it. Underground car parks and cellars in the BAG have no height in AHN and are left out.
 - The deck of the Van Julsinghabrug is raised in the game (`OPGETILD` in `scripts/build_core.py`): the real one is too low to
   duck under and there is no room to walk around it.

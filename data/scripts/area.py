@@ -15,7 +15,13 @@ OPRIT = Polygon([(235849.7, 582156.9), (235858.8, 582138.5), (236001.2, 582209.1
 # De Sontweg vanaf de Griffebrug, met de Sontbrug tot aan de overkant van het Winschoterdiep
 SONTWEG = LineString([(234690, 581600), (234790, 581669), (234835, 581701), (234972, 581784), (235055, 581826), (235145, 581882), (235240, 581937), (235410, 582038), (235492, 582085),
                       (235529, 581990), (235863, 582148), (236064, 582245), (236120, 582290)]).buffer(38)
-EXTRA = unary_union([STATION, EUROBORG, EUROPAPARK, PERRONS, EUROPATOREN, SONTWEG])                # stukken die er helemaal bij horen, ook verder van het ijs
+# Het kantoor van DUO aan de Kempkensberg met de tuin eromheen; het Sterrebos ernaast hoort er niet bij
+DUO = Polygon([(234737, 580696), (234880, 580600), (234880, 580521), (234851, 580504), (234784, 580457), (234694, 580448), (234655, 580482), (234612, 580554), (234616, 580632), (234644, 580657), (234666, 580700), (234687, 580721)])
+# De laan met de wandelkade tussen het station en de Kempkensberg
+LAAN = Polygon([(234850, 580585), (234880, 580568), (235140, 580354), (235100, 580354), (235017, 580398), (234963, 580434), (234924, 580474), (234851, 580504)])
+# Zover kun je lopen, ook verder van het ijs: van het station Europapark over de laan naar de tuin van DUO
+TE_VOET = unary_union([PERRONS, LAAN, DUO]).buffer(-6)
+EXTRA = unary_union([STATION, EUROBORG, EUROPAPARK, PERRONS, EUROPATOREN, SONTWEG, DUO, LAAN])                # stukken die er helemaal bij horen, ook verder van het ijs
 # Afsluitingen van de zijtakken (RD). Sluisbrug en Plantsoenbrug zijn tevens de sluizen naar een ander peil.
 CUT = [box(232000, 581900, 233045, 582120), box(232000, 581330, 233217, 581400), box(233230, 580000, 233340, 581110),
        # Eemskanaal: voorbij de kruising met het Winschoterdiep, de woonbotenhaven, en het Winschoterdiep ten zuiden van de Sontbrug

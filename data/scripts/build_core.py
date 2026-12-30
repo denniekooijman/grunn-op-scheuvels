@@ -128,7 +128,7 @@ def main():
     for k, g in enumerate(foot):
         if g.intersects(inner) or (g.intersects(EXTRA) and g.area > 25): keep.add(k)
     # Wat net achter de eerste rij staat zie je tussen de huizen door. Je kunt er niet komen.
-    voor = unary_union([inner, i.buffer(48), EXTRA, *(foot[k] for k in keep)]).buffer(25); achter = {int(k) for k in STRtree(foot).query(voor, 'intersects') if k not in keep and foot[k].area > 25}; keep |= achter
+    voor = unary_union([unary_union([inner, i.buffer(48), EXTRA]).buffer(45), unary_union([foot[k] for k in keep]).buffer(25)]); achter = {int(k) for k in STRtree(foot).query(voor, 'intersects') if k not in keep and foot[k].area > 25}; keep |= achter
     print('achter de eerste rij:', len(achter))
     out, tiles, miss, under = [], {}, [], []
     for k in sorted(keep, key=lambda k: ids[k]):
