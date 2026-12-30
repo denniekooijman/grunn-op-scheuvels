@@ -51,7 +51,7 @@ function facet(k: Kit, corners: P3[], glazing: Glazing[], rnd: () => number) {
         loc.forEach((a, i) => { const b = loc[(i + 1) % loc.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); const sd = (p: P2) => ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l - 0.45;
           const o2: P2[] = []; r.forEach((p, j) => { const q = r[(j + 1) % r.length], d = sd(p), e = sd(q); if (d >= 0) o2.push(p); if ((d >= 0) !== (e >= 0)) { const t2 = d / (d - e); o2.push([p[0] + (q[0] - p[0]) * t2, p[1] + (q[1] - p[1]) * t2]); } }); r = o2; });
         if (r.length < 3) continue; }
-      holes.push(r); const d = g.depth ?? 0.22;
+      holes.push(r); const d = g.depth ?? 0.38;
       r.forEach((p, i) => { const q = r[(i + 1) % r.length]; k.quad('plain', [p[0], p[1], 0], [q[0], q[1], 0], [q[0], q[1], -d], [p[0], p[1], -d], FR); });
       const us = r.map(p => p[0]), ys = r.map(p => p[1]), a = Math.min(...us), b = Math.max(...us), c = Math.min(...ys), e = Math.max(...ys);
       const nx = g.pane ? Math.max(1, Math.round((b - a) / g.pane)) : 1, ny = g.rows ?? 1;

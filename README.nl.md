@@ -42,7 +42,8 @@ controleert en wat de regels zijn. Zo werkte het:
 5. **Laat je assistent de pull request maken.** Zo komt jouw werk in het spel. Ben je tevreden, zeg dan: "Maak een pull
    request naar Luuk-Ros/grunn-op-scheuvels." Je hebt een gratis GitHub-account nodig waar je assistent bij kan; in
    [AGENTS.md](AGENTS.md) staat hoe het werkt, ook zonder toegang. Houd het klein: één pand of één fout, met een
-   schermbeeld.
+   schermbeeld. De regels voor stijl, gewicht, bedrijfsnamen en interieurs staan in
+   [docs/BUILDING-RULES.md](docs/BUILDING-RULES.md).
 
 ## Licentie
 Code: [MIT](LICENSE). Eigen modellen, teksten en plaatjes: [CC BY 4.0](LICENSE-CONTENT.md). Van anderen:

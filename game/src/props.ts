@@ -15,7 +15,7 @@ export function buildPiers(piers: { outer: XZ[]; y0: number; y1: number }[]): TH
   const slab = (p: { outer: XZ[] }, y: number, depth: number, color: number) => paint(new THREE.ExtrudeGeometry(new THREE.Shape(p.outer.map(([x, z]) => new THREE.Vector2(x, -z))), { depth, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y, 0), color);
   const parts = piers.flatMap((p) => [slab(p, p.y0 - 0.1, p.y1 - p.y0 + 0.02, 0x4a3b30), slab(p, p.y1 - 0.08, 0.1, 0xe9eef6)]);
   if (!parts.length) return new THREE.Group();
-  const mesh = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  const mesh = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, name: 'hout' }));
   mesh.name = 'steigers'; mesh.castShadow = mesh.receiveShadow = true; return mesh;
 }
 

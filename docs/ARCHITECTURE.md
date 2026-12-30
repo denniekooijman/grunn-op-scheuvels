@@ -50,6 +50,7 @@ export const landmarks: Landmark[];
 ```
 Budget per landmark: at most about 40k triangles (Martinitoren 80k), at most 8 draw calls (merge per material). Bridges must be
 closed solids: undersides and arches are visible from the ice. Lit windows: a material named `window-lit`.
+All limits, also for textures and interiors: [BUILDING-RULES.md](BUILDING-RULES.md).
 Textures: generate on a canvas, or ship files next to the code and use `new URL('./x.webp', import.meta.url).href`.
 
 ## look/ -> `index.ts`

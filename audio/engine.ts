@@ -1,7 +1,7 @@
 // The soundscape: turns what the player does and where they are into sound, on any audio context.
 import { chime } from './bells';
 import { MuseumMusic, type Indoors } from './museum';
-import { babble, brown, clink, crunch, knock, scrape, tick, underBridge, white } from './synth';
+import { babble, brown, clink, crunch, distantSkate, iceCreak, knock, scrape, tick, underBridge, white, winterBird } from './synth';
 
 export interface SoundFrame {
   mode: 'skate' | 'walk'; speed: number; turn: number; grounded: boolean; braking: boolean; pushing: boolean; climb: number | null;
@@ -20,6 +20,9 @@ export interface SoundFrame {
 
 /** Local metres (x east, z south), taken from the streets and landmarks of the map. */
 export const TOWER = { x: 384, z: -265 };
+export const BELL_RANGE = 650;
+const CENTRE = { x: 280, z: -100 };
+const STATION = { x: 128, z: 624 };
 const CROWDS = [
   { x: 355, z: -175, reach: 130, loud: 0.3, clinks: false }, // Grote Markt
   { x: 215, z: -55, reach: 110, loud: 0.25, clinks: false }, // Vismarkt
@@ -27,13 +30,17 @@ const CROWDS = [
   { x: 530, z: -155, reach: 90, loud: 0.5, clinks: true }, // Poelestraat
   { x: 575, z: -65, reach: 60, loud: 0.45, clinks: true }, // Peperstraat
   { x: -48, z: -168, reach: 45, loud: 0.45, clinks: true }, // De Pintelier
+  { x: 465, z: -215, reach: 85, loud: 0.25, clinks: false }, // Nieuwe Markt / Forum
+  { x: -195, z: -15, reach: 65, loud: 0.25, clinks: true }, // A-Kerkhof / Hoge der A
+  { x: 128, z: 624, reach: 110, loud: 0.3, clinks: false }, // Hoofdstation
+  { x: 1900, z: 1250, reach: 180, loud: 0.28, clinks: false }, // Euroborg
 ];
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export class Soundscape {
   private readonly noise: AudioBuffer;
-  private readonly samples: Record<'scrape' | 'tick' | 'crunch' | 'knock' | 'clink', AudioBuffer[]>;
+  private readonly samples: Record<'scrape' | 'tick' | 'crunch' | 'knock' | 'clink' | 'creak' | 'bird' | 'distantSkate', AudioBuffer[]>;
   private readonly sfx: GainNode; private readonly outdoors: BiquadFilterNode; private readonly echo: GainNode;
   private readonly glide; private readonly rumble; private readonly carve; private readonly brake; private readonly wind; private readonly rush; private readonly city;
   private readonly crowds: ((typeof CROWDS)[number] & { pan: StereoPannerNode; filter: BiquadFilterNode; gain: GainNode })[];
@@ -45,11 +52,15 @@ export class Soundscape {
   /** Made when the player first enters the museum. */
   music: MuseumMusic | null = null;
   private t = 0; private walked = 0; private lastStep = -1; private onFoot = 0; private lastCrunch: AudioBuffer | null = null; private nextClink = 0; private nextBike = 8;
+  private nextCreak = 6; private nextBird = 10; private nextSkater = 5;
 
   constructor(private readonly ctx: BaseAudioContext, private readonly out: AudioNode = ctx.destination) {
     this.noise = white(ctx);
     const dark = brown(ctx), many = (n: number, make: (c: BaseAudioContext) => AudioBuffer) => Array.from({ length: n }, () => make(ctx));
-    this.samples = { scrape: many(4, scrape), tick: many(3, tick), crunch: many(12, crunch), knock: many(4, knock), clink: many(6, clink) };
+    this.samples = {
+      scrape: many(4, scrape), tick: many(3, tick), crunch: many(12, crunch), knock: many(4, knock), clink: many(6, clink),
+      creak: many(4, iceCreak), bird: many(4, winterBird), distantSkate: many(4, distantSkate),
+    };
 
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -12; limit.ratio.value = 6; limit.connect(out);
@@ -106,12 +117,16 @@ export class Soundscape {
     this.to(this.carve.gain.gain, skating ? 0.09 * clamp(Math.abs(f.turn) / 1.8) * fast : 0);
     this.to(this.brake.gain.gain, skating && f.braking ? 0.3 * clamp(v / 7) : 0, 0.05);
 
+    const urban = clamp(1 - Math.hypot(f.position.x - CENTRE.x, f.position.z - CENTRE.z) / 950);
+    const station = clamp(1 - Math.hypot(f.position.x - STATION.x, f.position.z - STATION.z) / 180);
+    const open = (f.ground === 'ice' ? 0.3 : 0) + (1 - urban) * 0.3;
     const gust = clamp(0.5 + 0.35 * Math.sin(this.t * 0.23) + 0.25 * Math.sin(this.t * 0.61 + 2));
-    this.to(this.wind.gain.gain, 0.035 + 0.07 * gust, 0.4);
+    this.to(this.wind.gain.gain, (0.035 + 0.065 * gust) * (1 + open * 0.35), 0.4);
     this.to(this.wind.filter.frequency, 260 + 420 * gust, 0.4);
     this.to(this.rush.gain.gain, 0.09 * clamp(v / 11) ** 2);
     this.to(this.rush.filter.frequency, 500 + 80 * v);
-    this.to(this.city.gain.gain, 0.09, 1);
+    this.to(this.city.gain.gain, 0.025 + 0.075 * urban + 0.03 * station, 1);
+    this.to(this.city.filter.frequency, 150 + 80 * station, 1);
 
     this.to(this.echo.gain, f.indoors ? 0.2 : f.covered ? 0.55 : 0, 0.12);
     this.to(this.outdoors.frequency, f.indoors ? 40 : f.covered ? 1400 : 16000, 0.2);
@@ -173,14 +188,31 @@ export class Soundscape {
       if (c.clinks && near > 0.2 && this.t > this.nextClink) { this.nextClink = this.t + 2.5 + Math.random() * 8; this.play('clink', 0.045 * near, 0.85 + Math.random() * 0.3, pan, this.outdoors); }
     }
 
-    const tower = from(TOWER), far = 1 / (1 + (tower.d / 230) ** 2);
-    this.to(this.bells.gain.gain, 0.2 + 0.8 * far, 0.5); this.to(this.bells.filter.frequency, 1400 + 6000 * far, 0.5); this.to(this.bells.pan.pan, tower.pan, 0.2);
+    const tower = from(TOWER);
+    const bellEdge = clamp(1 - (tower.d - 420) / (BELL_RANGE - 420));
+    const far = (1 / (1 + (tower.d / 180) ** 2)) * bellEdge * bellEdge;
+    this.to(this.bells.gain.gain, far, 0.5);
+    this.to(this.bells.filter.frequency, 500 + 6900 * far, 0.5);
+    this.to(this.bells.pan.pan, tower.pan, 0.2);
 
+    const urban = clamp(1 - Math.hypot(x - CENTRE.x, z - CENTRE.z) / 950);
     // Now and then a bicycle bell a few streets away; this is Groningen.
-    if (this.t > this.nextBike) {
+    if (urban > 0.25 && this.t > this.nextBike) {
       this.nextBike = this.t + 18 + Math.random() * 35;
       const side = Math.random() * 1.6 - 0.8;
       for (let i = 0; i < 2; i++) this.play('clink', 0.035, 0.75, side, this.outdoors, i * 0.17);
+    }
+    if (f.ground === 'ice' && !f.indoors && this.t > this.nextCreak) {
+      this.nextCreak = this.t + 9 + Math.random() * 13;
+      this.play('creak', 0.045 + Math.random() * 0.025, 0.85 + Math.random() * 0.3, Math.random() * 1.4 - 0.7, this.outdoors);
+    }
+    if (!f.indoors && this.t > this.nextBird) {
+      this.nextBird = this.t + 12 + Math.random() * 16;
+      this.play('bird', 0.03 + Math.random() * 0.02, 0.88 + Math.random() * 0.24, Math.random() * 1.6 - 0.8, this.outdoors);
+    }
+    if (f.ground === 'ice' && !f.indoors && this.t > this.nextSkater) {
+      this.nextSkater = this.t + 7 + Math.random() * 11;
+      this.play('distantSkate', 0.035 + Math.random() * 0.02, 0.85 + Math.random() * 0.3, Math.random() * 1.5 - 0.75, this.outdoors);
     }
   }
 

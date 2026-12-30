@@ -111,7 +111,18 @@ function draw() {
   });
   const g = k.build('museum-goudtoren');
   for (const o of m.build('m').children) { o.name = 'museum-goudtoren-mozaiek'; g.add(o); }
-  return reskin(g, { brick: panelSkin(), tile: goldSkin(), mozaiek: mosaicSkin() });
+  return reskin(g, { brick: panelSkin(), tile: goldTowerSkin(), mozaiek: mosaicSkin() });
+}
+
+let towerGold: ReturnType<typeof goldSkin> | undefined;
+function goldTowerSkin() {
+  if (!towerGold) {
+    towerGold = goldSkin().clone();
+    towerGold.roughness = 0.36;
+    towerGold.metalness = 0.48;
+    towerGold.name = 'museum-goud-toren';
+  }
+  return towerGold;
 }
 
 const wings = (f: (v: number) => number) => [rect(6.4, f(8.6), 10.2, f(21.2)), rect(10.2, f(8.6), 25.5, f(21.2)), rect(9.9, f(3.4), 22, f(8.6))];

@@ -140,7 +140,7 @@ export class Builder {
 
   /** Lampje. Er zijn er duizenden, dus de hoekpunten gaan meteen in één lijst in plaats van elk in een eigen geometrie. */
   bulb(p: THREE.Vector3, r: number, color: RGB): void {
-    const g = r > 0.045 ? ball(r * 0.9) : diamond(r), P = g.attributes.position.array, N = g.attributes.normal.array, e = this.matrix.elements, o = this.bulbs;
+    const g = r >= 0.03 ? ball(r * 0.9) : diamond(r), P = g.attributes.position.array, N = g.attributes.normal.array, e = this.matrix.elements, o = this.bulbs;
     tmpColor.setHex(color);
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i] + p.x, y = P[i + 1] + p.y, z = P[i + 2] + p.z, a = N[i], b = N[i + 1], c = N[i + 2];

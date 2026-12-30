@@ -69,7 +69,8 @@ export interface Look {
 let current: Quality = QUALITY.high;
 const followers = new Set<(q: Quality) => void>();
 
-export { loadPhotos, photoUniforms } from './src/photo';
+import { applyPhotoDetail } from './src/photo';
+export { loadPhotos, photoUniforms, applyPhotoDetail } from './src/photo';
 
 export function createLook(ctx: LookContext): Look {
   const mood = new Mood({ renderer: ctx.renderer, scene: ctx.scene, camera: ctx.camera, quality: ctx.quality, time: ctx.time });
@@ -123,13 +124,19 @@ export function createLook(ctx: LookContext): Look {
       rt?.dispose(); onProgress?.(1);
     },
     setIndoor: (o) => { inside = o !== null; mood.atmosphere.setIndoor(o); }, setTime: (n, s) => mood.setTime(n, s), setQuality: (q) => mood.setQuality(q), setSnowfall: (a) => mood.snowfall.setAmount(a),
-    dress: (o, g) => windows.dress(o, g, wall),
+    dress: (o, g) => { applyPhotoDetail(o); return windows.dress(o, g, wall); },
     setCity: (o) => bakeCity(ctx.renderer, mood.quality, { ...o, iceY }), pace: (real) => mood.pace(real),
     setShore: (p) => ice.setShore(p), skipReflection: (o) => ice.skip(o), get quality() { return mood.quality; },
   };
 }
 
-const follow = <T extends { setQuality(q: Quality): void }>(o: T): T => { followers.add((q) => o.setQuality(q)); return o; };
+const follow = <T extends { setQuality(q: Quality): void; dispose?(): void }>(o: T): T => {
+  const cb = (q: Quality) => o.setQuality(q);
+  followers.add(cb);
+  const dispose = o.dispose?.bind(o);
+  if (dispose) o.dispose = () => { followers.delete(cb); dispose(); };
+  return o;
+};
 export const createCharacter = (o: CharacterOptions = {}): Character => follow(character({ quality: current, ...o }));
 export const createTrees = (list: { x: number; y: number; z: number; h: number }[]) => follow(trees(list, current));
 export const createIcicles = (walls: THREE.Mesh[]) => follow(icicles(walls, current));

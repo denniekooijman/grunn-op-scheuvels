@@ -39,10 +39,11 @@ export function icicles(walls: THREE.Mesh[], quality: Quality) {
         let nx = -tz, nz = tx; if (nx * (C.x - A.x) + nz * (C.z - A.z) > 1e-4) { nx = -nx; nz = -nz; }
         // Naar buiten: de kant van de muurnormaal.
         const nor = g.getAttribute('normal'); if (nor) { const o = new THREE.Vector3().fromBufferAttribute(nor, a).transformDirection(wall.matrixWorld); nx = o.x; nz = o.z; }
-        turn.setFromAxisAngle(up, Math.atan2(nx, nz));
+        const yaw = Math.atan2(nx, nz);
         for (let d = 0.35 + r() * 0.5; d < len - 0.3; d += 0.6 + (r() < 0.3 ? r() * 1.6 : 0)) {
           at.lerpVectors(A, B, d / len); at.x += nx * 0.07; at.z += nz * 0.07; at.y -= 0.04;
-          list.push(m.compose(at, turn, size.set(r() < 0.5 ? -1 : 1, 0.6 + r() * 0.8, 1)).clone());
+          turn.setFromAxisAngle(up, yaw + (r() < 0.5 ? Math.PI : 0));
+          list.push(m.compose(at, turn, size.set(1, 0.6 + r() * 0.8, 1)).clone());
         }
       }
     }

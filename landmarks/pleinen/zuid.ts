@@ -6,7 +6,6 @@ import { cornice, lantern } from './facade';
 import { chain, glazing, rect, wall, type Face } from './oost';
 import type { SignStyle } from './textures';
 
-const WITTE: SignStyle = { bg: null, fg: '#fbf6e8', font: 'serif', neon: true };
 const sans = (fg: string): SignStyle => ({ bg: null, fg, font: 'sans', neon: true });
 
 /** Rechte gevel tussen twee BAG-hoeken, `off` meter ervoor (voorbij erkers in de 3DBAG-muur). */
@@ -154,9 +153,7 @@ function sostrene(deel: 0 | 1): Face['draw'] {
     if (deel === 0) {
       erker(b, W * 0.22, 1.9, r);
       const h = rect(W * 0.22 - 0.7, W * 0.22 + 0.7, 11.95, 13.8); holes.push(h); glazing(b, h, { frame: LIJST, lit: 0.45, rails: [13.15] }, r);
-      b.sign('SØSTRENE', W - 2.1, 4.15, 0.85, 0.09, WITTE, 4.1);
     } else {
-      b.sign('GRENE', 1.55, 4.15, 0.85, 0.09, WITTE, 3);
       // de gevelsteen: een zandstenen paneel met een figuur in een nis
       const u = 1.0, v = 7.55;
       b.box('trim', u - 0.85, u + 0.85, v, v + 1.15, 0, 0.07, 0xc4b594);

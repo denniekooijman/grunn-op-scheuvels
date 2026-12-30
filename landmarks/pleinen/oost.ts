@@ -406,8 +406,6 @@ interface Merckt {
   seed: number; cols: number; loggia: number[]; arcade: Arcade[];
   /** Goudkleurige lamel in de linkerkant van elk vak. */
   goud?: boolean;
-  /** Letters van de naam op de ruiten, per boog; '●' is het ronde logo boven de ingang. */
-  naam?: string[];
 }
 function mercktGevel(b: Builder, W: number, o: Merckt): void {
   const r = rng(o.seed), holes: Pt[][] = [], edge = 0.35, cell = (W - 2 * edge) / o.cols;
@@ -455,13 +453,6 @@ function mercktGevel(b: Builder, W: number, o: Merckt): void {
       for (const x of [-half * 0.62, half * 0.62]) b.box('trim', c + x - 0.42, c + x + 0.42, 0.5, 2.6, -0.27, -0.24, x < 0 ? 0x2a4a86 : 0x8a3a6e);
       b.box('trim', c - 1, c + 1, 0, 0.07, -0.3, 0.3, 0x8b8a85);
     }
-    const letter = o.naam?.[bogen.length - 1];
-    if (letter === '●') { // zwart boogveld met het gouden logo, en de grote M eronder
-      b.poly('trim', arch(c - half, c + half, 3.3, a.top), [], -0.2, 0x121314);
-      for (const [R, col] of [[0.95, 0xc9a044], [0.82, 0x121314]] as const) b.poly('trim', Array.from({ length: 24 }, (_, i): Pt => [c + Math.cos(i / 24 * Math.PI * 2) * R, 4.9 + Math.sin(i / 24 * Math.PI * 2) * R]), [], R > 0.9 ? -0.19 : -0.18, col);
-      letters(b, 'm', c, 4.95, 1.25, -0.17, '#e3bd62', 'serif', 1.3, true);
-      letters(b, 'M', c, 1.55, 3.0, -0.19, '#e3bd62', 'serif', half * 2 - 0.3, true);
-    } else if (letter) letters(b, letter, c, 1.5, 2.3, -0.19, '#e3bd62', 'serif', half * 2 - 0.2, true);
     u += w;
   }
   // zuilen: rank, met een voet, en bovenaan uitwaaierend in de bogen
@@ -523,7 +514,7 @@ export const mercktGevels: Face[] = chain(
   [[443.65, -182.05], [416.31, -172.43], [419.86, -163.7], [431.85, -157.47], [444.87, -156.42]], [7.33, 7.35, 7.37, 7.55],
   [
     (b, W) => mercktGevel(b, W, { seed: 323, cols: 16, loggia: [11], arcade: smal(12, 1, 6.3) }),
-    (b, W) => mercktGevel(b, W, { seed: 320, cols: 5, loggia: [3, 4], arcade: [{ w: 2, top: 7.0 }, { w: 4.2, top: 7.2, entree: true }, { w: 2, top: 7.0 }], naam: ['', '●'] }),
-    (b, W) => mercktGevel(b, W, { seed: 321, cols: 8, loggia: [], goud: true, arcade: smal(6, 1, 7.0), naam: ['e', 'r', 'c', 'k', 't'] }),
+    (b, W) => mercktGevel(b, W, { seed: 320, cols: 5, loggia: [3, 4], arcade: [{ w: 2, top: 7.0 }, { w: 4.2, top: 7.2, entree: true }, { w: 2, top: 7.0 }] }),
+    (b, W) => mercktGevel(b, W, { seed: 321, cols: 8, loggia: [], goud: true, arcade: smal(6, 1, 7.0) }),
     (b, W) => mercktGevel(b, W, { seed: 322, cols: 8, loggia: [3, 4], goud: true, arcade: smal(6, 1, 6.6) }),
   ]);

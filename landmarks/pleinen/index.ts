@@ -29,6 +29,7 @@ function row(id: string, name: string, list: G.Placed[]): Landmark {
     list.reduce((s, p) => s + (p.a[0] + p.b[0]) / 2, 0) / n, list.reduce((s, p) => s + p.g, 0) / n, list.reduce((s, p) => s + (p.a[1] + p.b[1]) / 2, 0) / n];
   return {
     id, name, replaces: [], position, rotationY: 0, colliders: [],
+    covers: list.map((p) => [...p.a, ...p.b]),
     build({ quality }) { const b = new Builder(); for (const p of list) placeFacade(b, p, position); return b.finish(id, quality); },
   };
 }

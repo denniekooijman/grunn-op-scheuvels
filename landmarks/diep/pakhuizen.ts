@@ -392,7 +392,10 @@ const cream = (plot: Plot, eave: number, ridge: number, dark: boolean): House =>
     plot, eave, ridge, wall: c, mat: 'plain', sideWall: 0xcfc9ae, frame: 0x2e3430, roof: { f: 2.8, color: dark ? SLATE : RED, front: SLATE }, cornice: { h: 0.6, color: dark ? 0x2f3230 : 0xe9e4cc, out: 0.5 },
     rows: [{ xs: ground, y: 0.95, w, h: 2.75, cols: 2, rows: 3, casing: OLIVE, sill: OLIVE }, { xs, y: 4.45, w, h: 2.35, cols: 2, rows: 3, casing: OLIVE, sill: OLIVE }],
     door: dark ? undefined : { x: xs[0], y: 0.2, w: 1.05, h: 2.4, color: 0x20262a, top: 0.75, surround: OLIVE }, plinth: { h: 0.55, color: 0xd9d3b6 },
-    chimney: [{ x: 0, z: -3.4, w: 0.5, h: 0.95 }], side: dark ? { e: -1, rows: [{ xs: [3.6], y: 4.45, w: 1, h: 2.1, cols: 2, rows: 3 }] } : undefined,
+    chimney: [{ x: 0, z: -3.4, w: 0.5, h: 0.95 }], side: dark ? { e: -1, rows: [
+      { xs: [-1.5, 1.4], y: 0.95, w: 1.05, h: 2.55, cols: 2, rows: 3, casing: OLIVE, sill: OLIVE },
+      { xs: [-1.5, 1.4], y: 4.45, w: 1.05, h: 2.15, cols: 2, rows: 3, casing: OLIVE, sill: OLIVE },
+    ] } : undefined,
     extra: (k) => { crest(k, ground, [3.82], w); crest(k, xs, [6.9], w); k.box('plain', OLIVE, 0, 0.55, 0.045, plot.w, 0.09, 0.09, 's'); },
   };
 };

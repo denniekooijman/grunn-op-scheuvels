@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { photoUniforms } from './photo';
 import { NOISE_GLSL, WARM, rng, shared } from './shared';
 
 /** Materiaal per onderdeel; alles belandt als vertexdata in één mesh met één materiaal. */
@@ -157,7 +158,7 @@ function propAtlas() {
     x.fillStyle = '#23292a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,255,255,${R() * 0.035})`; x.beginPath(); x.ellipse(R() * w, R() * h, 20 + R() * 50, 6 + R() * 12, R() * 3, 0, 7); x.fill(); }
     const hand = '"Segoe Print","Bradley Hand","Comic Neue",cursive'; x.save(); x.rotate(-0.02); text('Moi!', 128, 74, `italic 700 78px Georgia,serif`, '#fbf6ea'); x.restore();
     x.strokeStyle = '#e9dcc0'; x.lineWidth = 2; x.beginPath(); x.moveTo(34, 142); x.bezierCurveTo(90, 134, 160, 150, 222, 140); x.stroke();
-    [['Eierbal', '2,50'], ['Mosterdsoep', '4,50'], ['Chocomel', '3,00'], ['Glühwein', '3,50'], ['Gron. koek', '2,00']].forEach(([a, b], i) => { text(a, 26, 176 + i * 38, `25px ${hand}`, '#f1ede2', 'left'); text(b, 232, 176 + i * 38, `25px ${hand}`, '#f2c36b', 'right'); });
+    [['Eierbal', 'heet!'], ['Mosterdsoep', 'vers'], ['Chocomel', 'warm'], ['Glühwein', 'kruidig'], ['Gron. koek', 'smeuïg']].forEach(([a, b], i) => { text(a, 26, 176 + i * 38, `25px ${hand}`, '#f1ede2', 'left'); text(b, 232, 176 + i * 38, `25px ${hand}`, '#f2c36b', 'right'); });
   });
   clip('sign', (w, h) => { x.fillStyle = '#12603c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#efe6d0'; x.lineWidth = 5; x.strokeRect(12, 12, w - 24, h - 24); text('EIERBALLEN', w / 2, h / 2 + 4, '700 84px Georgia,serif', '#f7efd9'); });
   ['VROUWE GRIETJE', 'DE HUNZE', 'NOORDERZON'].forEach((n, i) => clip(`name${i}` as Cell, (w, h) => { x.fillStyle = '#1d2f2a'; x.fillRect(0, 0, w, h); text(n, w / 2, h / 2 + 2, '700 34px Georgia,serif', '#e8cf95'); }));
@@ -174,6 +175,7 @@ export function propMaterial() {
   if (mat) return mat; mat = new THREE.MeshStandardMaterial({ map: propAtlas(), vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (s) => {
     s.uniforms.uLamps = shared.uLamps; s.uniforms.uSnow = shared.uSnow;
+    s.uniforms.uPhotoOn = photoUniforms.uPhotoOn; s.uniforms.uWoodCol = photoUniforms.uWoodCol; s.uniforms.uWoodNor = photoUniforms.uWoodNor;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 attribute vec4 aMat; attribute vec2 aGrain; varying vec4 vMat; varying vec2 vGrain; varying vec3 vWP; varying float vUp; varying vec3 vBulb;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -183,14 +185,23 @@ kitM=modelMatrix*instanceMatrix;
 #endif
 vMat=aMat; vGrain=aGrain; vWP=(kitM*vec4(position,1.)).xyz; vUp=normalize(mat3(kitM)*normal).y; vBulb=(kitM*vec4(0.,3.62,0.,1.)).xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uLamps,uSnow; varying vec4 vMat; varying vec2 vGrain; varying vec3 vWP; varying float vUp; varying vec3 vBulb; ${NOISE_GLSL} ${BUMP_GLSL}
+uniform float uLamps,uSnow,uPhotoOn; uniform sampler2D uWoodCol,uWoodNor; const float PROP_WOOD_M=1.8; varying vec4 vMat; varying vec2 vGrain; varying vec3 vWP; varying float vUp; varying vec3 vBulb; ${NOISE_GLSL} ${BUMP_GLSL}
 float kFade(float w){ return 1.-smoothstep(.25,.7,w); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+vec2 gdx=dFdx(vGrain.yx)/PROP_WOOD_M, gdy=dFdy(vGrain.yx)/PROP_WOOD_M;
 int kP=int(floor(vMat.w+.01)); float kAllow=step(.25,fract(vMat.w+.01)); float kH=0., kR=vMat.x; vec3 kE=vec3(0.);
 float kW=fwidth(vGrain.x)+fwidth(vGrain.y); float kB=vnoise(vWP.xz*1.7+vWP.y*2.3);
 if(kP==1||kP==6){ // hout, eventueel met naden tussen planken
   float f=kFade(kW*40.), n=vnoise(vec2(vGrain.x*2.2,vGrain.y*46.)), n2=vnoise(vec2(vGrain.x*7.,vGrain.y*150.));
   diffuseColor.rgb*=mix(1.,.68+.44*n+.2*n2,f)*(.86+.28*kB); kH=(n+n2*.4)*.0011*f;
+  if(uPhotoOn>0.){
+    vec2 wuv=vGrain.yx/PROP_WOOD_M;
+    vec3 wRel=textureGrad(uWoodCol,wuv,gdx,gdy).rgb/max(textureLod(uWoodCol,wuv,16.).rgb,vec3(.02));
+    float wAmt=uPhotoOn*.8*f;
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*clamp(wRel,.45,1.75),wAmt);
+    vec2 wn=textureGrad(uWoodNor,wuv,gdx,gdy).xy*2.-1.;
+    kH+=(wn.x+wn.y)*.0022*wAmt;
+  }
   if(kP==6){ float q=vGrain.y/.14, e=abs(fract(q)-.5); float w=fwidth(q); float gap=smoothstep(.46-w,.49+w,e)*kFade(w); diffuseColor.rgb*=(1.-.62*gap)*(.9+.2*hash21(vec2(floor(q),3.))); kH-=gap*.004; }
 }else if(kP==2){ // verf: vlekken, strepen en doffe plekken
   float n=fbm(vWP.xz*1.3+vWP.y*vec2(.9,1.7)), st=vnoise(vec2((vWP.x+vWP.z)*9.,vWP.y*.8)); diffuseColor.rgb*=.78+.34*n+.12*st; kR=clamp(kR+(n-.5)*.35,.15,1.); kH=vnoise(vWP.xy*7.+vWP.z*7.)*.0012*kFade(kW*7.);

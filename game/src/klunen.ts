@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 export function klunMaterials(): Record<string, THREE.Material> {
   return {
-    hout: new THREE.MeshStandardMaterial({ color: 0x8a6646, roughness: 0.85 }),
+    hout: new THREE.MeshStandardMaterial({ color: 0x8a6646, roughness: 0.85, name: 'hout' }),
     loper: new THREE.MeshStandardMaterial({ color: 0x9c2f2a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   };
 }

@@ -66,6 +66,8 @@ export class UI {
   private game: Game | null = null; private hud: Hud | null = null; private mini: Minimap | null = null; private big: BigMap | null = null; private touch: TouchControls | null = null; private mapSearch: AddressSearch | null = null;
   readonly story = new StoryCard(() => { if (this.sound && !this.sound.on) this.toggleSound(); });
   private sound: SoundSwitch | null = null; private stampWait = 0; private last: HTMLElement | null = null;
+  private revealed = false;
+  private dipTimers: number[] = [];
 
   /** `tests` leaves out the loading screen, `direct` the start screen. */
   constructor(direct: boolean, tests: boolean) {
@@ -131,6 +133,7 @@ export class UI {
   }
   /** Lifts the loading screen: from here on the player can do things. */
   reveal() {
+    this.revealed = true;
     const cover = this.find('#laden'); cover.classList.add('weg'); setTimeout(() => { cover.hidden = true; }, 900);
     for (const q of ['#start', '#spelbeeld']) this.find(q).inert = false;
     this.game!.input.enabled = this.view === 'spel';
@@ -171,6 +174,7 @@ export class UI {
     this.refresh();
   }
   private key(e: KeyboardEvent) {
+    if (!this.revealed) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.code === 'Escape') { if (this.view === 'menu' || this.view === 'kaart') this.show('spel'); else if (this.story.story) this.story.close(); else if (this.view === 'spel' && this.game) this.show('menu'); return; }
     if (e.key === 'Tab' && (this.view === 'menu' || this.view === 'kaart')) return this.trap(e);
@@ -192,7 +196,13 @@ export class UI {
   private setTime(v: Time) { this.time = v; this.game?.setTime(v, 2.5); this.refresh(); }
 
   // ---------------------------------------------------------------- going places
-  private start() { this.show('spel'); this.game!.begin(); }
+  private start() {
+    if (this.dipTimers.length) { this.cancelDip(true); this.put(this.spot); }
+    this.show('spel'); this.game!.begin(); if (this.lowered) { this.lowered = false; setTimeout(() => this.hud!.say(t('backToAuto'), 7), 4500); /* after the stamp */ }
+  }
+  /** The chosen quality was too heavy for this phone; without this the page would close again on every visit. */
+  backToAuto() { this.quality = 'auto'; store.set('beeld', 'auto'); this.lowered = true; }
+  private lowered = false;
   private select(s: Spot) { this.spot = s; this.refresh(); this.dip(() => { this.put(s); }); }
   /** Puts the player at a spot, without leaving the start screen. */
   put(s: Spot) {
@@ -220,9 +230,20 @@ export class UI {
   /** Several things may cover the picture at once; it comes back when the last one is done. */
   private covers = 0;
   private cover(n: number) { this.covers += n; this.find('#dip').classList.toggle('aan', this.covers > 0); }
+  /** Cancels any pending dip transition timers, optionally lifting the curtain. */
+  private cancelDip(clear = false) {
+    if (!this.dipTimers.length) return;
+    for (const id of this.dipTimers) clearTimeout(id);
+    this.dipTimers.length = 0; this.covers--;
+    if (clear) this.cover(0);
+  }
   /** A short fade, so that the world never jumps. */
   private dip(f: () => void) {
-    this.cover(1); setTimeout(() => { try { f(); } finally { setTimeout(() => this.cover(-1), 60); } }, 190);
+    this.cancelDip(); this.cover(1);
+    this.dipTimers.push(window.setTimeout(() => {
+      this.dipTimers.length = 0;
+      try { f(); } finally { this.dipTimers.push(window.setTimeout(() => { this.dipTimers.length = 0; this.cover(-1); }, 60)); }
+    }, 190));
   }
 
   // ---------------------------------------------------------------- stories

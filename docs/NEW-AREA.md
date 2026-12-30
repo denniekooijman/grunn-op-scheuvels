@@ -15,6 +15,8 @@ keeping the origin, starting spots and landmarks of the centre. The numbers for 
 See also [TASKS.md](TASKS.md).
 
 ## A. Add a building
+Read [BUILDING-RULES.md](BUILDING-RULES.md) first: style, weight, company names and interiors.
+
 1. Make `landmarks/<name>/index.ts` that exports `landmarks`. The folder is loaded automatically. The shape is described
    in [ARCHITECTURE.md](ARCHITECTURE.md); `landmarks/centrum/` is a good example.
 2. Find the BAG building ids your model replaces in `data/out/buildings.json` and put them in `replaces`.
@@ -69,7 +71,8 @@ These point at places in the centre:
 
 ### 4. The stadium itself
 If 3DBAG has a model of the stadium, it comes with the map data. For stands, floodlights and the green facade, make a
-landmark (route A). Club logos and sponsor names are trademarks: don't copy them without permission.
+landmark (route A). Club logos and sponsor names are trademarks: don't copy them without permission
+([rules](BUILDING-RULES.md)).
 
 ### 5. Check
 ```sh

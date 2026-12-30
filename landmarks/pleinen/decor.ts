@@ -20,7 +20,7 @@ export function christmasTree(b: Builder, x: number, z: number, h: number, seed 
       tri(b, 'trim', [[c, l, m], [c, m, q], [l, e, m], [m, e, q]], [0x1c3b24, 0x234a2c, 0x18331f][k % 3], true);
       if (r() < 0.72) { const up = V(0, 0.05, 0), s = 0.72; const f = (p: THREE.Vector3) => m.clone().lerp(p, s).add(up); tri(b, 'snow', [[f(c), m.clone().add(V(0, 0.09, 0)), f(l)], [f(c), f(q), m.clone().add(V(0, 0.09, 0))], [f(l), m.clone().add(V(0, 0.09, 0)), f(e)], [m.clone().add(V(0, 0.09, 0)), f(q), f(e)]], 0xffffff, true); }
       if (r() < 0.75) b.bulb(e.clone().add(V(0, 0.02, 0)), 0.055, WARM[k % 3]);
-      if (r() < 0.12) { const g = new THREE.IcosahedronGeometry(0.13, 1); g.translate(e.x, e.y - 0.14, e.z); b.add('glass', g, [0xc0251f, 0xd0a23a][k % 2]); }
+      if (r() < 0.12) { b.rod('trim', e, V(e.x, e.y - 0.09, e.z), 0.008, 0xc8b27a, 3); const g = new THREE.IcosahedronGeometry(0.13, 1); g.translate(e.x, e.y - 0.1, e.z); b.add('glass', g, [0xc0251f, 0xd0a23a][k % 2]); }
     }
   }
   star(b, x, h * 0.99, z, 0.55);
@@ -85,6 +85,9 @@ export function marketStall(b: Builder, cA: RGB, cB: RGB, seed: number): void {
     if (k > 0 && k < seg - 1) { const [a2, c2, d2, e2] = quad(0.07); tri(b, 'snow', [[a2, d2, c2], [a2, e2, d2]], 0xffffff, false); }
   }
   b.box('trim', -W / 2, W / 2, 0.82, 0.88, -0.4, D / 2, 0x7c5a38);
+  b.box('trim', -W / 2, W / 2, 0.74, 0.82, -0.42, -0.36, 0x4b3b2c);
+  for (const s of [-1, 1]) b.box('trim', s * W / 2 - 0.03, s * W / 2 + 0.03, 0.74, 0.82, -0.4, D / 2, 0x4b3b2c);
+  for (const u of [-W / 2, 0, W / 2]) b.rod('trim', V(u, 0, -0.38), V(u, 0.82, -0.38), 0.02, 0x7b8286);
   for (let i = 0; i < 8; i++) { // schuin opgezette kisten met groente, fruit en kaas, hoog opgetast
     const u = -W / 2 + 0.28 + i * (W - 0.5) / 7.6, k = (i + seed) % 8, col = [0xd8701f, 0xb8281c, 0x6f9a34, 0xe0b83a, 0x5a2f5e, 0xd9c9a0, 0x3f6b2a, 0xc98a3a][k];
     for (const s of [-1, 1]) b.box('trim', u + s * 0.215 - 0.012, u + s * 0.215 + 0.012, 0.88, 1.05, 0.42, 1.12, 0xa98352);
@@ -111,7 +114,7 @@ function chair(b: Builder): void {
 }
 export function parasol(b: Builder, color: RGB, open = true): void {
   b.cylinder('trim', 0, 0, 2.6, 0, 0.03, 0.03, 6, 0x5b4632); b.box('trim', -0.3, 0.3, 0, 0.09, -0.3, 0.3, 0x6e6c67);
-  if (open) { const g = new THREE.ConeGeometry(2, 0.6, 8, 1, true); g.translate(0, 2.65, 0); b.add('trim', g, color); const u = g.clone(); u.scale(-1, 1, 1); b.add('trim', flip(u), color); const s = new THREE.ConeGeometry(1.86, 0.55, 8, 1, true); s.translate(0, 2.74, 0); b.add('snow', s); b.cylinder('trim', 0, 2.2, 2.37, 0, 2, 2, 8, color, true); }
+  if (open) { const g = new THREE.ConeGeometry(2, 0.6, 8, 1, true); g.translate(0, 2.65, 0); b.add('trim', g, color); const u = g.clone(); u.translate(0, -0.005, 0); b.add('trim', flip(u), color); const s = new THREE.ConeGeometry(1.86, 0.55, 8, 1, true); s.translate(0, 2.74, 0); b.add('snow', s); b.cylinder('trim', 0, 2.2, 2.37, 0, 2, 2, 8, color, true); }
   else { b.cylinder('trim', 0, 1.0, 2.7, 0, 0.17, 0.05, 7, color); b.cylinder('snow', 0, 2.55, 2.74, 0, 0.08, 0.03, 6); }
 }
 function flip(g: THREE.BufferGeometry): THREE.BufferGeometry { const n = g.toNonIndexed(); const p = n.attributes.position; for (let i = 0; i < p.count; i += 3) { const a = [p.getX(i), p.getY(i), p.getZ(i)]; p.setXYZ(i, p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)); p.setXYZ(i + 1, a[0], a[1], a[2]); } n.computeVertexNormals(); return n; }
@@ -144,7 +147,7 @@ export function bench(b: Builder): void {
 export function snowHeap(b: Builder, R: number, h: number, seed: number): void {
   const r = rng(seed), g = new THREE.SphereGeometry(R, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position;
   const wob = Array.from({ length: 12 }, () => 0.78 + r() * 0.35);
-  for (let i = 0; i < p.count; i++) { const a = ((Math.round(Math.atan2(p.getZ(i), p.getX(i)) / (Math.PI / 6)) % 12) + 12) % 12; p.setXYZ(i, p.getX(i) * wob[a], p.getY(i) / R * h - 0.02, p.getZ(i) * wob[a]); }
+  for (let i = 0; i < p.count; i++) { const a = ((Math.round(Math.atan2(p.getZ(i), p.getX(i)) / (Math.PI / 6)) % 12) + 12) % 12; p.setXYZ(i, p.getX(i) * wob[a], Math.pow(Math.max(0, p.getY(i) / R), 1.45) * h * 0.78 - 0.02, p.getZ(i) * wob[a]); }
   g.computeVertexNormals(); b.add('snow', g);
 }
 export function brazier(b: Builder): void {

@@ -81,6 +81,55 @@ export const clink = (ctx: BaseAudioContext) => buffer(ctx, 0.5, (d, rate) => {
   }
 });
 
+/** A quiet shift or creak in the frozen canal ice. */
+export const iceCreak = (ctx: BaseAudioContext) => buffer(ctx, rnd(0.4, 0.7), (d, rate) => {
+  const dur = d.length / rate, f0 = rnd(190, 260), f1 = rnd(65, 95), crack = resonator(rnd(1200, 2200), 3.5, rate);
+  const bursts = Array.from({ length: 4 }, () => ({ at: rnd(0.03, dur * 0.75), len: rnd(0.008, 0.025), amp: rnd(0.25, 0.55) }));
+  let phase = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate, u = t / dur;
+    phase += (TAU * (f0 + (f1 - f0) * u ** 0.75)) / rate;
+    const env = Math.min(1, t / 0.04) * Math.exp(-Math.max(0, t - 0.05) * (4.5 / dur)) * Math.min(1, (dur - t) / 0.03);
+    let pop = 0;
+    for (const b of bursts) { const dt = t - b.at; if (dt >= 0 && dt < b.len) pop += Math.sin((Math.PI * dt) / b.len) * b.amp; }
+    d[i] = (Math.sin(phase) + Math.sin(phase * 1.97) * 0.35) * env * 0.65 + crack(rnd(-1, 1)) * pop;
+  }
+});
+
+/** A distant winter bird: two soft, band-passed notes. */
+export const winterBird = (ctx: BaseAudioContext) => buffer(ctx, 0.45, (d, rate) => {
+  const base = rnd(2300, 3400), body = resonator(base, 2.2, rate), gap = rnd(0.14, 0.2);
+  const notes: [number, number, number, number][] = [
+    [0.02, 0.11, base * 1.08, base * 0.94],
+    [0.02 + gap, 0.16, base * 1.2, base * 0.88],
+  ];
+  let phase = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate;
+    let sig = 0;
+    for (const [at, len, f0, f1] of notes) {
+      const dt = t - at;
+      if (dt < 0 || dt > len) continue;
+      const u = dt / len;
+      phase += (TAU * (f0 + (f1 - f0) * u)) / rate;
+      sig += Math.sin(phase) * Math.max(0, Math.sin(Math.PI * u)) ** 1.4;
+    }
+    d[i] = body(sig + rnd(-0.08, 0.08) * Math.abs(sig));
+  }
+});
+
+/** A faint skate push further down the canal. */
+export const distantSkate = (ctx: BaseAudioContext) => buffer(ctx, 0.5, (d, rate) => {
+  const mid = resonator(rnd(950, 1450), 1.4, rate), soft = resonator(rnd(2000, 2800), 2.0, rate);
+  let low = 0;
+  for (let i = 0; i < d.length; i++) {
+    const u = i / d.length, x = rnd(-1, 1);
+    const env = Math.max(0, Math.sin(Math.PI * u)) ** 1.5 * Math.exp(-Math.max(0, u - 0.5) * 1.8);
+    low += (mid(x) + soft(x) * 0.25 - low) * 0.35;
+    d[i] = low * env;
+  }
+});
+
 /**
  * A room full of people talking, no words. Many soft voices over a steady hum, so that no single syllable or voice
  * stands out. Made a voice at a time with a pause in between, so the game keeps running. Loops.

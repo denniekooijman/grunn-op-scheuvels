@@ -1,2 +1,7 @@
-Van Poly Haven (polyhaven.com), licentie CC0; verkleind van 1024 naar 512 px.
-baksteen_*  red_brick_03 (1 x 1 m)
+Van Poly Haven (polyhaven.com), licentie CC0; verkleind van 1024 naar 512 px (JPEG).
+baksteen_*  red_brick_03 (1.0 x 1.0 m)
+klinker_*   brick_pavement (1.6 x 1.6 m)
+pleister_*  painted_plaster_wall (2.4 x 2.4 m)
+dak_*       roof_slates_02 (3.0 x 3.0 m)
+beton_*     brushed_concrete_03 (2.0 x 2.0 m)
+hout_*      weathered_planks (1.8 x 1.8 m)

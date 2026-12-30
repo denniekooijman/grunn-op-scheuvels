@@ -217,6 +217,9 @@ const WALL = (stone: string) => /* glsl */ `
   vec2 sb=vec2(bu.x/1.1,bu.y/.42); sb.x+=.5*mod(floor(sb.y),2.); vec2 sf=abs(fract(sb)-.5); vec2 sw=fwidth(sb)+.012;
   float seam=max(smoothstep(.5-sw.x,.5,sf.x)*.012/sw.x*1.6,smoothstep(.5-sw.y,.5,sf.y)*.03/max(sw.y,.03)); float tone=hash21(floor(sb));
   vec3 st=vec3(.30,.285,.26)*(.68+.4*tone)*(.75+.5*mid)*(1.-.6*clamp(seam,0.,1.));
+  vec2 ctu=bu/CONCRETE_M;
+  vec3 stRel=texture2D(uConcreteCol,ctu).rgb/max(textureLod(uConcreteCol,ctu,16.).rgb,vec3(.02));
+  st=mix(st,st*clamp(stRel,.45,1.85),uPhotoOn*.75);
   float isStone=${stone}; col=mix(col,st,isStone);
   // Uitgebeten witte zouten, vocht en roetstrepen.
   float drip=texture2D(uNoise,vec2(bu.x/2.1,bu.y/19.)).g; col*=mix(1.,.6,smoothstep(.5,.78,drip)*(1.-up)); col=mix(col,vec3(.42,.42,.41),smoothstep(.68,.95,mid)*.22*(1.-up));
@@ -227,6 +230,10 @@ const WALL = (stone: string) => /* glsl */ `
   float detail=smoothstep(26.,6.,dist);
   Nw=bumpWorld(fN,W,detail*mix(br.b*.007*(1.-uPhotoOn),(mid-.5)*.004-clamp(seam,0.,1.)*.008,isStone));
   Nw=normalize(Nw+(vec3(t2.x,0.,t2.y)*bn.x+vec3(0.,1.,0.)*bn.y)*(1.-isStone)*(1.-up)*(1.-under));
+  #ifndef LOOK_LOW
+    vec2 ctn=(texture2D(uConcreteNor,ctu).xy*2.-1.)*isStone*(1.-up)*(1.-under)*uPhotoOn*.55;
+    Nw=normalize(Nw+vec3(t2.x,0.,t2.y)*ctn.x+vec3(0.,1.,0.)*ctn.y);
+  #endif
   // Rijp: dicht bij het ijs, in rafelige tongen, en een vleugje op de stenen erboven.
   float tongue=texture2D(uNoise,vec2(bu.x/3.7,bu.y/2.6)).r*1.3+mid*.35-.35; float frost=smoothstep(.26,-.06,hy-.34*tongue-.05*fine)*(.5+.55*fine+.25*mid)+.16*smoothstep(.45,.8,fine*.6+mid*.5)*smoothstep(2.2,.3,hy);
   frost=clamp(frost,0.,1.)*(1.-up)*uSnow; col=mix(col,vec3(.58,.68,.78)*(.72+.34*fine+.22*mid),frost*.68); Nw=normalize(mix(Nw,bumpWorld(fN,W,detail*(fine-.5)*.012),smoothstep(.15,.6,frost)));
@@ -249,8 +256,9 @@ export function createSnowMaterials(q: Quality, opt: { iceY?: number } = {}): Sn
     float walk=smoothstep(.42,.60,texture2D(uNoise,W.xz/9.+.6).g)*smoothstep(.3,1.,wd); col*=1.-fp.r*walk*vec3(.30,.24,.15); Nw=bumpWorld(Nw,W,nearS*walk*(fp.g*.012-fp.r*.045));
     float duin=smoothstep(1.3,.0,wd+(sr.z-.1)*.8); col=mix(col,snowAlbedo(.5),duin*.6);
     col=mix(vec3(.10,.095,.09),col,smoothstep(0.,.5,uSnow+sr.z*.3)); diffuseColor.rgb=col*diffuseColor.rgb; snCover=1.; snGlint=glints(W,V,dist);`, 'uniform sampler2D uSteps;');
-  const road = make('straat', { roughness: 0.9 }, { uTile: { value: pavingTexture() }, uSteps: { value: stepTexture() } }, /* glsl */ `
+  const road = make('straat', { roughness: 0.9 }, { uTile: { value: pavingTexture() }, uSteps: { value: stepTexture() }, uPhotoOn: photoUniforms.uPhotoOn, uCobbleCol: photoUniforms.uCobbleCol, uCobbleNor: photoUniforms.uCobbleNor }, /* glsl */ `
     vec3 pv=texture2D(uTile,W.xz/1.6).rgb; float a=texture2D(uNoise,W.xz/27.).r,b=texture2D(uNoise,W.xz/4.3+.3).g,c=texture2D(uNoise,mat2(.8,.6,-.6,.8)*W.xz/2.37).g*.62+texture2D(uNoise,W.xz/.83).r*.38,f=texture2D(uNoise,W.xz/.17).b;
+    vec2 cu=W.xz/COBBLE_M; vec3 cRel=texture2D(uCobbleCol,cu).rgb/max(textureLod(uCobbleCol,cu,16.).rgb,vec3(.02));
     // Bandensporen: twee evenwijdige banen langs een vloeiende hoogtelijn.
     vec3 n1=ndw(W.xz/34.); float d1=(n1.x-.5)/max(length(n1.yz)/34.,.004); vec3 n2=ndw(W.xz/21.+7.3); float d2=(n2.x-.47)/max(length(n2.yz)/21.,.006);
     float soft=.05+fwidth(d1)*.7; float car=(1.-smoothstep(.10,.10+soft+.05*c,abs(abs(d1)-.74)))*smoothstep(0.,1.,length(n1.yz)*1.6-.1);
@@ -265,21 +273,27 @@ export function createSnowMaterials(q: Quality, opt: { iceY?: number } = {}): Sn
     float walk=smoothstep(.22,.42,h)*(1.-car)*smoothstep(.36,.52,texture2D(uNoise,W.xz/8.+.6).g);
     float ew=.035+min(fwidth(h)*.7,.12); float ch=h-(pv.b-.62)*.42-fp.r*walk*.10; float cover=smoothstep(.27-ew,.27+ew,ch);
     float slush=smoothstep(.02,.27,ch)*(1.-cover);
-    vec3 st=mix(vec3(.105,.050,.042),vec3(.235,.120,.090),pv.r)*(.7+.6*a); st=mix(vec3(.045,.043,.045),st,pv.g)*.82; st=mix(st,vec3(.34,.37,.43),slush*mix(.62,.2,pv.g));
+    vec3 st=mix(vec3(.105,.050,.042),vec3(.235,.120,.090),pv.r)*(.7+.6*a); st=mix(vec3(.045,.043,.045),st,pv.g)*.82;
+    st=mix(st,st*clamp(cRel,.35,2.2),uPhotoOn*.85);
+    st=mix(st,vec3(.34,.37,.43),slush*mix(.62,.2,pv.g));
     float pack=smoothstep(.80,.32,h); vec3 sn=mix(vec3(.73,.765,.815),vec3(.47,.50,.56),pack*.7)*(.88+.24*c); sn=mix(sn,snowAlbedo(.35),max(berm,duin*.8)); sn*=1.-.10*car*tread; sn*=1.-fp.r*walk*vec3(.30,.25,.17);
     diffuseColor.rgb*=mix(st,sn,cover);
     vec3 sr=snowRelief(W.xz); vec4 tr=texture2D(uBump,W.xz/.85); float near=smoothstep(28.,6.,dist);
     Nw=bend(Nw,(sr.xy*mix(.45,.68,berm)+tr.xy/.85*.022)*cover); Nw=bumpWorld(Nw,W,near*(mix(pv.b*.006,h*.075+duin*.10+(fp.g*.010-fp.r*.032)*walk,cover)));
+    #ifndef LOOK_LOW
+      vec2 cn=(texture2D(uCobbleNor,cu).xy*2.-1.)*.75*uPhotoOn*(1.-cover)*near;
+      Nw=normalize(Nw+vec3(cn.x,0.,cn.y));
+    #endif
     // Natte klinkers spiegelen het lamplicht.
     float gl=pack*cover*smoothstep(.55,.8,b); roughnessFactor=mix(mix(.34+.25*pv.r,.9,cover),.40,gl*.8); snCover=cover; snGlint=cover*(1.-pack*.7)*glints(W,V,dist);`, /* glsl */ `
-    uniform sampler2D uTile,uSteps;
+    uniform sampler2D uTile,uSteps,uCobbleCol,uCobbleNor; uniform float uPhotoOn; const float COBBLE_M=2.0;
     /** Afstand tot de gevel (m, hooguit 6) en hoeveel sneeuwgrond hier ligt. */
     vec2 place(vec2 w){ if(uCityPar.y<.5) return vec2(6.,0.); vec4 t=texture2D(uCityMap,(w-uCityBox.xy)*uCityBox.zw); return vec2((1.-t.r)*6.,t.g*(1.-t.b)); }
     /** Gladde ruis met afgeleide. */
     vec3 ndw(vec2 p){ vec2 i=floor(p),f=fract(p); vec2 u=f*f*f*(f*(f*6.-15.)+10.),du=30.*f*f*(f*(f-2.)+1.);
       float a=hash21(i),b=hash21(i+vec2(1,0)),c=hash21(i+vec2(0,1)),d=hash21(i+vec2(1,1)); float k=a-b-c+d;
       return vec3(a+(b-a)*u.x+(c-a)*u.y+k*u.x*u.y,du*(vec2(b-a,c-a)+k*u.yx)); }`);
-  const roof = make('dak', { roughness: 0.8, color: 0xffffff }, {}, /* glsl */ `
+  const roof = make('dak', { roughness: 0.8, color: 0xffffff }, { uPhotoOn: photoUniforms.uPhotoOn, uRoofCol: photoUniforms.uRoofCol, uRoofNor: photoUniforms.uRoofNor }, /* glsl */ `
     vec3 fN=Nw; float flat_=smoothstep(.93,.985,fN.y); vec3 t=normalize(cross(vec3(0.,1.,0.),fN)+vec3(1e-4,0.,0.)); vec3 dn=cross(t,fN); vec2 u=vec2(dot(W,t),dot(W,dn));
     float big=texture2D(uNoise,W.xz/11.+W.y*.05).r,mid=texture2D(uNoise,u/1.9).g,fine=texture2D(uNoise,u/.33).b;
     #if defined(USE_COLOR)||defined(USE_COLOR_ALPHA)
@@ -293,15 +307,22 @@ export function createSnowMaterials(q: Quality, opt: { iceY?: number } = {}): Sn
     float wave=.5+.5*sin((pf.x+.12*sin(pf.x*6.283))*6.283); float hP=wave*.045+(1.-pf.y)*-.022; 
     vec2 s=u/vec2(.18,.14); s.x+=.5*mod(floor(s.y),2.); vec2 sf=fract(s); float hS=sf.y*.012-.006*smoothstep(.06,.0,min(sf.x,1.-sf.x));
     float h=mix(hP,hS,slate)*vis; float tone=mix(.5,mix(hash21(id),hash21(floor(s)),slate),vis);
-    vec3 col=base*(.66+.6*tone)*(.75+.5*big)*(1.-.45*vis*mix(smoothstep(.5,0.,wave)*.8+smoothstep(.86,1.,pf.y),smoothstep(.85,1.,sf.y),slate)); col=mix(col,vec3(.10,.115,.07),smoothstep(.62,.85,mid)*.35);
+    vec3 col=base*(.66+.6*tone)*(.75+.5*big)*(1.-.45*vis*mix(smoothstep(.5,0.,wave)*.8+smoothstep(.86,1.,pf.y),smoothstep(.85,1.,sf.y),slate));
+    vec2 ru=u/ROOF_M; vec3 rRel=texture2D(uRoofCol,ru).rgb/max(textureLod(uRoofCol,ru,16.).rgb,vec3(.02));
+    col=mix(col,base*clamp(rRel,.35,2.1)*(.75+.5*big),uPhotoOn*mix(.55,.85,slate));
+    col=mix(col,vec3(.10,.115,.07),smoothstep(.62,.85,mid)*.35);
     // Dik pak op flauwe hellingen; op steile daken schuift het af en blijven banen en richels liggen.
     float slide=texture2D(uNoise,vec2(u.x/2.6,u.y/9.)).r; float am=smoothstep(.30,.86,fN.y)*.95-.17+(big-.5)*1.05+(slide-.5)*.85+(mid-.5)*.38+(fine-.5)*.10-vis*mix(wave*.13,.0,slate)+vis*pf.y*.07;
     am=max(am,flat_*.9)*smoothstep(0.,.7,uSnow); float e=fwidth(am); float sm=smoothstep(.36-e,.45+e,am)*step(.12,fN.y); float depth=smoothstep(.36,.8,am);
     vec3 sr=snowRelief(W.xz+u.yy*.2);
     float near=smoothstep(.055,.010,length(fwidth(W))); Nw=bumpWorld(fN,W,near*mix(h,.07*smoothstep(.36,.62,am)+h*.35*(1.-depth),sm)); Nw=normalize(mix(Nw,bend(Nw,sr.xy*.6),sm));
+    #ifndef LOOK_LOW
+      vec2 rn=(texture2D(uRoofNor,ru).xy*2.-1.)*.65*uPhotoOn*(1.-sm)*near;
+      Nw=normalize(Nw+t*rn.x+dn*rn.y);
+    #endif
     diffuseColor.rgb=diffuse*mix(col,snowAlbedo(sr.z*.6+depth*.25-.12)*(1.-.10*vis*(1.-depth)*(1.-wave)),sm); 
-    roughnessFactor=mix(mix(.55,.42,slate),.87,sm); snCover=sm; snGlint=sm*glints(W,V,dist);`);
-  const wallU = { uTile: { value: brickTexture() }, uIceY: iceY, uPhotoOn: photoUniforms.uPhotoOn, uBrickCol: photoUniforms.uBrickCol, uBrickNor: photoUniforms.uBrickNor }, wallP = 'uniform sampler2D uTile,uBrickCol,uBrickNor; uniform float uIceY,uPhotoOn; const float BRICK_M=1.0;';
+    roughnessFactor=mix(mix(.55,.42,slate),.87,sm); snCover=sm; snGlint=sm*glints(W,V,dist);`, 'uniform float uPhotoOn; uniform sampler2D uRoofCol,uRoofNor; const float ROOF_M=3.0;');
+  const wallU = { uTile: { value: brickTexture() }, uIceY: iceY, uPhotoOn: photoUniforms.uPhotoOn, uBrickCol: photoUniforms.uBrickCol, uBrickNor: photoUniforms.uBrickNor, uConcreteCol: photoUniforms.uConcreteCol, uConcreteNor: photoUniforms.uConcreteNor }, wallP = 'uniform sampler2D uTile,uBrickCol,uBrickNor,uConcreteCol,uConcreteNor; uniform float uIceY,uPhotoOn; const float BRICK_M=1.0,CONCRETE_M=2.0;';
   const quay = make('kade', { roughness: 0.88 }, wallU, WALL('smoothstep(.6,.8,abs(fN.y))'), wallP);
   const bridge = make('brug', { roughness: 0.88 }, wallU, WALL('max(smoothstep(.6,.8,fN.y),smoothstep(.40,.36,W.y-uIceY))'), wallP);
   const all = [snow, road, roof, quay, bridge];

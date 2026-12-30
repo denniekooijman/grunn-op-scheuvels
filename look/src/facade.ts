@@ -123,8 +123,9 @@ float pulse(float x,float w,float f){ float a=x-.5*f,b=x+.5*f; return clamp((flo
 #define SOFT(p) .5
 #endif
 uniform float uPhotoOn;
-uniform sampler2D uBrickCol,uBrickNor;
+uniform sampler2D uBrickCol,uBrickNor,uPlasterCol,uPlasterNor,uWoodCol,uWoodNor;
 const float BRICK_M=1.0; // zoveel meter beslaat één foto
+const float PLASTER_M=2.0; const float WOOD_M=1.6;
 const vec3 CREAM=${C('#d2c9b4')}; const vec3 STONE=${C('#8d8a84')}; const vec3 SNOW=vec3(.60,.635,.70);
 
 Px brickwork(vec2 uv,vec2 f,vec3 base,float S){
@@ -150,7 +151,7 @@ Px brickwork(vec2 uv,vec2 f,vec3 base,float S){
     over(p,Px(base*clamp(rel,.25,2.5)*(.82+.36*blot),vec3((textureGrad(uBrickNor,q,gx,gy).xy*2.-1.)*1.1,1.),.92,vec3(0.)),ph); }
   return p;
 }
-Px plasterwork(vec2 uv,vec2 f,vec3 base,float S,float H){
+Px plasterwork(vec2 uv,vec2 f,vec2 dux,vec2 duy,vec3 base,float S,float H){
   float near=1.-smoothstep(.02,.12,f.y);
   float st=vnoise(vec2(uv.x*3.1+S*70.,uv.y*.35)),bl=vnoise(uv*.7+S*31.);
   vec3 c=base*(.84+.2*bl); c*=1.-.22*smoothstep(.5,.95,st)*smoothstep(0.,H,uv.y);
@@ -158,12 +159,28 @@ Px plasterwork(vec2 uv,vec2 f,vec3 base,float S,float H){
 #ifdef W_RICH
   p.c*=1.+(vnoise(uv*38.)-.5)*.09*near; p.n.xy=(hash22(floor(uv*140.))-.5)*.05*near;
 #endif
+  float ph=uPhotoOn;
+  if(ph>0.){ // foto van pleisterwerk: alleen de afwijking van het gemiddelde, zodat tint, vlekken en strepen blijven
+    vec2 q=uv/PLASTER_M+S*5.1, gx=dux/PLASTER_M, gy=duy/PLASTER_M;
+    vec3 rel=textureGrad(uPlasterCol,q,gx,gy).rgb/max(textureLod(uPlasterCol,q,16.).rgb,vec3(.02));
+    vec2 pn=(textureGrad(uPlasterNor,q,gx,gy).xy*2.-1.)*.65;
+    p.c=mix(p.c,p.c*clamp(rel,.55,1.55),ph*.65);
+    p.n=normalize(vec3(mix(p.n.xy,p.n.xy+pn,ph),max(p.n.z,.15)));
+  }
   return p;
+}
+void woodDetail(vec2 q, vec2 dux, vec2 duy, inout Px d, float amt){
+  if(uPhotoOn<=0.||amt<=0.) return;
+  vec2 gx=dux/WOOD_M, gy=duy/WOOD_M;
+  vec3 rel=textureGrad(uWoodCol,q,gx,gy).rgb/max(textureLod(uWoodCol,q,16.).rgb,vec3(.02));
+  vec2 wn=(textureGrad(uWoodNor,q,gx,gy).xy*2.-1.)*.55;
+  d.c=mix(d.c,d.c*clamp(rel,.45,1.65),uPhotoOn*amt);
+  d.n=normalize(vec3(mix(d.n.xy,d.n.xy+wn,uPhotoOn*amt),max(d.n.z,.15)));
 }
 
 ${ROOM_GLSL}vec3 e0(float lit){ return uWarm*.18*lit; }
 // Raam, deur of etalage in een neg. p vanaf het midden, h = halve maat, type: 0 kleine ruiten, 1 zesruits, 2 T-raam, 3 modern, 4 deur, 5 etalage, 6 luik
-Px opening(vec2 p,vec2 h,vec2 f,vec3 rt,vec3 T,vec3 N,vec3 sunT,float R,int type,float lit,vec4 r,float S,vec3 wallC,vec3 sashC){
+Px opening(vec2 p,vec2 h,vec2 f,vec2 dux,vec2 duy,vec3 rt,vec3 T,vec3 N,vec3 sunT,float R,int type,float lit,vec4 r,float S,vec3 wallC,vec3 sashC){
   vec2 q=p,k=rt.xy/max(rt.z,.12); float rev=0.,ao=1.; Px side=px(wallC*.95,.9);
 #ifdef W_PARALLAX
   R*=1.-smoothstep(.03,.09,max(f.x,f.y));
@@ -189,10 +206,12 @@ Px opening(vec2 p,vec2 h,vec2 f,vec3 rt,vec3 T,vec3 N,vec3 sunT,float R,int type
     float ed=max(e.x,e.y); Px d=px(sashC,.42); float nr=1.-smoothstep(.006,.03,f.x);
     float bev=smoothstep(.03,.0,abs(ed+.02))*nr; vec2 dir=e.x>e.y?vec2(sign(u.x)*sign(q.x),0.):vec2(0.,sign(u.y-y1)); d.n.xy=dir*bev*.75; d.c*=1.-.35*smoothstep(.012,0.,abs(ed))*nr;
     d.c*=.85+.3*SOFT(q*vec2(5.,1.2)+S*30.); d.c=mix(d.c,d.c*.35,cov(q.x,.006,f.x)*step(2.,r.x*3.));
+    woodDetail(q/WOOD_M+S*1.9,dux,duy,d,.65);
     float kn=box(q-vec2(hi.x*.72,-hi.y+1.05),vec2(.022,.06),f)+box(q-vec2(0.,-hi.y+.98),vec2(.13,.028),f); d.c=mix(d.c,vec3(.62,.42,.17),min(kn,1.)); d.r=mix(d.r,.25,min(kn,1.));
     d.c=mix(d.c,STONE*.5,1.-smoothstep(.05,.07,u.y)); over(o,d,inn*isD);
   } else if(type==6){ // dicht laadluik van planken
     glass=0.; Px d=px(sashC,.7); float pl=pulse(q.x/.17,.07,f.x/.17); d.c*=(.8+.4*mix(.5,hash21(vec2(floor(q.x/.17),S*50.)),1.-smoothstep(.1,.3,f.x)))*(1.-.6*pl);
+    woodDetail(q/WOOD_M+S*4.3,dux,duy,d,.8);
     float hin=cov(abs(q.y)-hi.y*.62,.035,f.y); d.c=mix(d.c,vec3(.03),hin*.8); d.c*=1.-.6*cov(q.x,.012,f.x); over(o,d,inn);
   } else {
     float sb=type==3||type>=5?.022:.042; vec2 hs=hi-sb; float st=1.-box(q,hs,f); vec2 u=q/hs*.5+.5; float b=0.;
@@ -227,7 +246,7 @@ Px opening(vec2 p,vec2 h,vec2 f,vec3 rt,vec3 T,vec3 N,vec3 sunT,float R,int type
 
 Px gWall;
 void facade(vec3 vcol){
-  vec2 uv=vWUv, f=clamp(fwidth(vWUv)*1.05,vec2(2e-4),vec2(40.)); float S=vWInfo.x,H=vWInfo.y<.5?6.:vWInfo.y,L=max(vWInfo.z,0.);
+  vec2 uv=vWUv, dux=dFdx(uv), duy=dFdy(uv), f=clamp(fwidth(vWUv)*1.05,vec2(2e-4),vec2(40.)); float S=vWInfo.x,H=vWInfo.y<.5?6.:vWInfo.y,L=max(vWInfo.z,0.);
   vec3 N=normalize(vec3(vWNor.x,0.,vWNor.z)+vec3(1e-5,0.,0.)),T=vec3(N.z,0.,-N.x);
   // Loopt uv.x tegen de kijkrichting in, dan spiegelt alles mee.
   float sg=(dot(dFdx(vWPos),T)*dFdx(uv.x)+dot(dFdy(vWPos),T)*dFdy(uv.x))<0.?-1.:1.; T*=sg;
@@ -238,7 +257,7 @@ void facade(vec3 vcol){
   bool none=lum<.004||lum>.92; if(!none&&lum>.42&&sat<.25) a.plaster=true;
   vec3 base=a.plaster?(none||lum<.3?plasterPal(TR(151.7)):vcol):none?brickPal(TR(151.7)):vcol;
   if(a.plaster) base*=min(1.,.52/max(dot(base,vec3(.3,.6,.1)),.01)); // wit blijft onder de bloeigrens in de zon
-  if(a.plaster) gWall=plasterwork(uv,f,base,S,H); else gWall=brickwork(uv,f,base,S);
+  if(a.plaster) gWall=plasterwork(uv,f,dux,duy,base,S,H); else gWall=brickwork(uv,f,base,S);
   vec3 trim=a.modern?vec3(.42,.41,.4):CREAM;
   vec3 dcol=doorPal(fract(S*197.3));
 
@@ -260,11 +279,14 @@ void facade(vec3 vcol){
     float x0=.22,W=L-.44,nP=max(2.,floor(W/1.7+.5)),pw=W/nP,xi=clamp(floor((uv.x-x0)/pw),0.,nP-1.); float xc=x0+(xi+.5)*pw; float dr=r6<.5?0.:nP-1.;
     Px pui=px(dcol*1.1,.5); float in_=span(uv.x,x0-.1,L-x0+.1,f.x);
     float mould=smoothstep(.02,.0,abs(abs(uv.x-xc)-pw*.5+.05))*(1.-smoothstep(.01,.04,f.x)); pui.c*=1.-.4*mould;
+    woodDetail(uv/WOOD_M+S*3.7,dux,duy,pui,.65);
     over(gWall,pui,in_*span(y,0.,3.42,f.y));
     bool isDoor=xi==dr; vec2 h=isDoor?vec2(min(.56,pw*.5-.1),1.22):vec2(pw*.5-.07,1.02); vec2 c=vec2(xc,isDoor?1.34:1.6);
     vec4 q=vec4(hash22(vec2(S*331.,xi)),hash22(vec2(S*131.,2.))); float sl=smoothstep(.05,.3,lamps)*(TR(171.3)<.8?1.:.12)*(.5+.5*lamps);
-    vec2 p=uv-c; float m=box(p,h,f); if(m>0.) over(gWall,opening(p,h,f,rt,T,N,sunT,isDoor?.3:.1,isDoor?7:5,sl*(isDoor?.8:1.1),vec4(q.xy,TR(61.1),.3+.6*q.w),S+xi*.13,dcol,dcol*1.5),m);
-    float fas=span(y,2.78,3.3,f.y)*in_; Px fa=px(dcol*.75,.45); fa.c=mix(fa.c,vec3(.6,.43,.18),box(vec2(uv.x-L*.5,y-3.04),vec2(L*.5-.4,.19),f)-box(vec2(uv.x-L*.5,y-3.04),vec2(L*.5-.42,.17),f)); 
+    vec2 p=uv-c; float m=box(p,h,f); if(m>0.) over(gWall,opening(p,h,f,dux,duy,rt,T,N,sunT,isDoor?.3:.1,isDoor?7:5,sl*(isDoor?.8:1.1),vec4(q.xy,TR(61.1),.3+.6*q.w),S+xi*.13,dcol,dcol*1.5),m);
+    float fas=span(y,2.78,3.3,f.y)*in_; Px fa=px(dcol*.75,.45);
+    woodDetail(uv/WOOD_M+S*3.7,dux,duy,fa,.55);
+    fa.c=mix(fa.c,vec3(.6,.43,.18),box(vec2(uv.x-L*.5,y-3.04),vec2(L*.5-.4,.19),f)-box(vec2(uv.x-L*.5,y-3.04),vec2(L*.5-.42,.17),f)); 
     over(gWall,fa,fas);
     over(gWall,px(CREAM,.6),span(y,3.3,3.42,f.y)*in_); gWall.c*=1.-.45*span(y,3.18,3.3,f.y)*in_;
     // Licht van de etalage valt op de stoeprand.
@@ -286,12 +308,14 @@ void facade(vec3 vcol){
         Px l=px(base*1.12*(1.+(hash21(vec2(floor(bx),wid.x+st))-.5)*.6*near),.9); l.c=mix(l.c,vec3(.24,.22,.2),pulse(bx,.17,f.x/.0625)*.75); if(lagen) l.c=mix(l.c,CREAM*.8,max(cov(p.x,.1,f.x),cov(abs(p.x)-h.x,.09,f.x))); over(gWall,l,lm); } }
     if(a.pak&&hatch<.5&&!dor){ // openstaande luiken
       vec2 s=vec2(abs(p.x)-h.x-.25,p.y); float m=box(s,vec2(.225,h.y+.02),f); gWall.c*=1.-.45*box(s+vec2(-.04,.05),vec2(.24,h.y+.04),f+.03); 
-      Px l=px(dcol*1.25,.6); l.c*=1.-.45*pulse(s.x/.112+.5,.07,f.x/.112); vec2 z=abs(s); float wit=step(.5,TR(211.7)); l.c=mix(l.c,mix(vec3(.02),CREAM*.8,wit),clamp(cov(z.y-h.y*.68,.03,f.y)*(1.-wit)+wit*(cov(s.y/h.y*.225-s.x,.03,f.x)),0.,1.)); l.n.x=.15*sign(p.x); over(gWall,l,m); }
+      Px l=px(dcol*1.25,.6); l.c*=1.-.45*pulse(s.x/.112+.5,.07,f.x/.112); vec2 z=abs(s); float wit=step(.5,TR(211.7)); l.c=mix(l.c,mix(vec3(.02),CREAM*.8,wit),clamp(cov(z.y-h.y*.68,.03,f.y)*(1.-wit)+wit*(cov(s.y/h.y*.225-s.x,.03,f.x)),0.,1.)); l.n.x=.15*sign(p.x);
+      woodDetail(s/WOOD_M+S*2.9,dux,duy,l,.75);
+      over(gWall,l,m); }
     float m=box(p,h,f)*(1.-blindW),cover=4.*h.x*h.y/(a.bw*hS);
     // Slagschaduw en vuil langs de neg houden het raam in de muur verankerd.
     gWall.c*=1.-.28*(1.-far)*box(p,h+.05,f+.07)*(1.-m);
     if(m>0.||far>0.){ lit=mix(lit,need*(.35+.65*lamps),far); vec2 pc=far>.5?clamp(p,-h*.8,h*.8):p;
-      over(gWall,opening(pc,h,f,rt,T,N,sunT,R,type,lit,r,S,a.plaster?CREAM:base*.8,sash),mix(m,cover,far)); }
+      over(gWall,opening(pc,h,f,dux,duy,rt,T,N,sunT,R,type,lit,r,S,a.plaster?CREAM:base*.8,sash),mix(m,cover,far)); }
     if(!dor&&hatch<.5&&blindW<.5){ // hardstenen dorpel met sneeuw
       vec2 sp=p+vec2(0.,h.y+.035); float w=h.x+(a.modern?.04:.09); gWall.c*=1.-.5*box(sp+vec2(0.,.075),vec2(w,.045),f+.03)*(1.-far);
       Px s=px(STONE*(.8+.3*r.x),.8); s.n.y=.4; over(gWall,s,box(sp,vec2(w,.036),f)*(1.-far));
@@ -301,7 +325,7 @@ void facade(vec3 vcol){
       Px sn=px(SNOW,.9); sn.n.y=.7; over(gWall,sn,cov(z.x,.72,f.x)*span(z.y,.215,.25+.02*r.x,f.y)*uSnow*.8); }
   } else if(y>H+.02&&L>4.5&&L<14.&&!a.modern){ // zolderraampje in een topgevel
     vec2 h=vec2(.36,.5),p=uv-vec2(L*.5,H+1.05); float m=box(p,h,f); lit=step(hash21(vec2(S*77.,3.)),.4)*lamps; 
-    if(m>0.) over(gWall,opening(p,h,f,rt,T,N,sunT,.11,1,lit,vec4(.2,.6,.4,.5),S,base*.8,CREAM),m);
+    if(m>0.) over(gWall,opening(p,h,f,dux,duy,rt,T,N,sunT,.11,1,lit,vec4(.2,.6,.4,.5),S,base*.8,CREAM),m);
     over(gWall,px(STONE,.8),box(p+vec2(0.,h.y+.035),vec2(.44,.035),f)); over(gWall,px(SNOW,.9),box(p+vec2(0.,h.y-.015),vec2(.43,.025),f)*uSnow);
     if(!a.plaster) gWall.c*=1.+.25*box(p-vec2(0.,h.y+.1),vec2(.45,.1),f); }
 
@@ -335,7 +359,12 @@ export function createWallMaterial(quality: Quality): THREE.MeshStandardMaterial
   m.defines = { ...m.defines, ...(mid ? { W_PARALLAX: 1, W_INTERIOR: 1 } : {}), ...(rich ? { W_RICH: 1 } : {}) };
   m.onBeforeCompile = (s) => {
     for (const k of ['uLamps', 'uSnow', 'uNight', 'uSkyTop', 'uSkyHorizon', 'uSunDir'] as const) s.uniforms[k] = shared[k];
-    Object.assign(s.uniforms, { uPhotoOn: photoUniforms.uPhotoOn, uBrickCol: photoUniforms.uBrickCol, uBrickNor: photoUniforms.uBrickNor });
+    Object.assign(s.uniforms, {
+      uPhotoOn: photoUniforms.uPhotoOn,
+      uBrickCol: photoUniforms.uBrickCol, uBrickNor: photoUniforms.uBrickNor,
+      uPlasterCol: photoUniforms.uPlasterCol, uPlasterNor: photoUniforms.uPlasterNor,
+      uWoodCol: photoUniforms.uWoodCol, uWoodNor: photoUniforms.uWoodNor,
+    });
     s.uniforms.uWarm = { value: WARM.window }; s.uniforms.uWarmLamp = { value: WARM.lamp };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}`).replace('#include <project_vertex>', `${VERT}\n#include <project_vertex>`);
     s.fragmentShader = s.fragmentShader

@@ -21,6 +21,7 @@ export class StoryCard {
       if (b.dataset.verhaal === 'dicht') this.close(); else if (this.hush) this.quiet(); else { this.unmute(); this.speak(); }
     });
     onLanguage(() => this.fill());
+    sound.onChange((s) => { if (!s.enabled) this.quiet(); });
   }
   open(s: Story) {
     this.quiet(); this.story = s; this.el.hidden = false; this.fill(); this.el.querySelector('.tekst')!.scrollTop = 0;

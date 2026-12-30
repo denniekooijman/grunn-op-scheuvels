@@ -34,6 +34,7 @@ npm run dev     # http://localhost:5173
 - How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md)
 - How the parts fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Adding an area: [docs/NEW-AREA.md](docs/NEW-AREA.md)
+- Rules for new buildings and shops: [docs/BUILDING-RULES.md](docs/BUILDING-RULES.md)
 
 Forking to make your own city or version is welcome too. The documentation is in English. Code comments, many names in
 the code and the in-game story recordings are in Dutch.

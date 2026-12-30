@@ -80,7 +80,7 @@ export const stories: Story[] = [
       'She became a doctor. And the door stayed open.'],
   },
   {
-    id: 'peerd', name: '’t Peerd van Ome Loeks', nameEn: 'Uncle Loeks’ horse', teaser: 'Waarom hangt dat hoofd zo?', at: [126.2, 630.5], from: [128, 624],
+    id: 'peerd', name: '’t Peerd van Ome Loeks', nameEn: 'Uncle Loeks’ horse', teaser: 'Waarom hangt dat hoofd zo?', at: [128.8, 629.2], from: [129.8, 624],
     nl: ['Ken je ome Loeks? Loeks van Hemmen had een kroeg en een stalhouderij, hier in de stad. En hij had een renpaard, waar iedereen van wist.',
       'In 1910 ging het dier dood. Hoe precies, daar zijn de verhalen het niet over eens.',
       'Toen de paardenslager het kwam ophalen, zongen de jongens op straat dat het peerd van ome Loeks dood was. Zo gaat het verhaal. Anderen zeggen dat het gewoon een oud Duits studentenlied is.',

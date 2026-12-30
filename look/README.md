@@ -31,7 +31,7 @@ Entry point for the game: `index.ts` (follows the contract in `../docs/ARCHITECT
 - All facades count as front facades, so side and back walls get windows and doors too.
 - On 'low' the light spots in the ice are invented; they don't belong to real windows.
 
-Everything is own work or made in code, with one exception: the brick texture in `../game/public/tex/` is from Poly Haven (CC0).
+Everything is own work or made in code, except the shared Poly Haven CC0 texture sets in `../game/public/tex/`.
 
 ## People in our own style
 - `createCharacter({ who: 'man' | 'vrouw' })`: the two main characters, `PLAYERS` in `src/character-body.ts`, colours in

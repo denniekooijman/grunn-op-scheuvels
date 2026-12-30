@@ -188,8 +188,10 @@ export function wing(k: Kit, w: Wing, water: P2, look: WallLook, railing: RailLo
 
 /** Mooring posts with white caps, tied together by beams. */
 export function dolphins(k: Kit, pts: P2[], col: Collider[], top = 1.75): void {
+  const drawn: P2[] = [], covered = new Set<P2>();
   pts.forEach((p, i) => {
     if (inGap(p, 0.3)) return;
+    drawn.push(p);
     k.cylinder('plain', 0x2b2724, p[0], 0, p[1], 0.17, top, 8, 0.155);
     k.cylinder('plain', 0xe9ebea, p[0], top - 0.12, p[1], 0.2, 0.24, 8, 0.07);
     k.cylinder('snow', SNOW, p[0], top + 0.1, p[1], 0.13, 0.12, 8, 0.03);
@@ -199,8 +201,13 @@ export function dolphins(k: Kit, pts: P2[], col: Collider[], top = 1.75): void {
     beam(k, 'plain', 0x37302b, p, q, 0.1, 0.24, top - 1.0, top - 0.76);
     beam(k, 'snow', SNOW, p, q, -0.23, -0.11, top - 0.36, top - 0.31, 'b');
     col.push({ outer: strip(p, q, 0.24, 0.15), y0: 0, y1: top });
+    covered.add(p); covered.add(q);
   });
-  if (pts.length === 1 && !inGap(pts[0], 0.3)) col.push({ outer: strip([pts[0][0] - 0.2, pts[0][1]], [pts[0][0] + 0.2, pts[0][1]], 0.2), y0: 0, y1: top });
+  for (const p of drawn) {
+    if (covered.has(p)) continue;
+    const [x, z] = p;
+    col.push({ outer: strip([x - 0.2, z], [x + 0.2, z], 0.2), y0: 0, y1: top });
+  }
 }
 
 /** Raised boom barrier: grey cabinet, counterweight and a red and white pole. `ry` turns the counterweight side. */

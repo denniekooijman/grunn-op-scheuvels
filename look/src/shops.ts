@@ -7,7 +7,7 @@ import { WARM, rng, shared } from './shared';
  * Winkels in de gewone straten. De pui zelf (ruiten, plint, etalage) tekent de gevelshader; hier komt wat ervoor hangt:
  * naambord, luifel, uithangbord, lampjes en stoepbord. Alle namen zijn verzonnen.
  */
-export interface Shop { /** midden van de pui op straathoogte */ x: number; y: number; z: number; /** naar buiten */ nx: number; nz: number; len: number; top: number; seed: number }
+export interface Shop { /** midden van de pui op straathoogte */ x: number; y: number; z: number; /** naar buiten */ nx: number; nz: number; len: number; top: number; seed: number; awning?: boolean }
 
 const fr = (x: number) => x - Math.floor(x);
 interface Front extends Shop { from: number; to: number }
@@ -99,7 +99,7 @@ function shopAtlas() {
     // Voorstrook met schulprand.
     for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? b : a; const y0 = CLY + top + 2, h = CL * 0.25 - 4; x.fillRect(x0 + k * s, y0, s, h * 0.6); x.beginPath(); x.ellipse(x0 + (k + 0.5) * s, y0 + h * 0.58, s / 2, h * 0.4, 0, 0, Math.PI); x.fill(); }
   });
-  const hand = 'italic 700'; [['Moi!', 'Snert', 'met roggebrood', '€ 6,50'], ['Vandaag', 'Kouk', 'vers uit de oven', '€ 2,25'], ['Binnen is', "'t warm", 'kom d\'r in', '☕'], ['Opruiming', 'Wanten', 'per paar', '€ 9,50'], ['Slijpen', 'Schaatsen', 'klaar terwijl u wacht', '€ 7,00'], ['Eierballen', 'Heet!', 'echt Gronings', '€ 3,00']].forEach((l, i) => {
+  const hand = 'italic 700'; [['Moi!', 'Snert', 'met roggebrood', 'dagvers'], ['Vandaag', 'Kouk', 'vers uit de oven', 'op = op'], ['Binnen is', "'t warm", "kom d'r in", '☕'], ['Warm de', 'Winter in', 'wanten & sjaals', 'zacht'], ['Slijpen', 'Schaatsen', 'klaar terwijl u wacht', 'scherp!'], ['Eierballen', 'Heet!', 'echt Gronings', 'vers!']].forEach((l, i) => {
     const [cx, cy, w, h] = chalkCell(i); x.fillStyle = '#6a4326'; x.fillRect(cx, cy, w, h); x.fillStyle = '#20272a'; x.fillRect(cx + 9, cy + 9, w - 18, h - 18); for (let k = 0; k < 14; k++) { x.fillStyle = `rgba(255,255,255,${R() * 0.04})`; x.fillRect(cx + 9, cy + 9 + R() * (h - 40), w - 18, 6 + R() * 16); }
     l.forEach((t, k) => { x.font = `${hand} ${[25, 38, 17, 32][k]}px Georgia,serif`; x.fillStyle = ['#f3efe4', '#f4c968', '#d9e2dd', '#f3efe4'][k]; const m = Math.min(1, (w - 30) / x.measureText(t).width); x.save(); x.translate(cx + w / 2, cy + [42, 92, 134, 178][k]); x.scale(m, 1); x.fillText(t, 0, 0); x.restore(); });
   });
@@ -148,7 +148,7 @@ export function createShopfronts(shops: Shop[], chalk: { x: number; y: number; z
     // Zwanenhalslampjes boven het bord, en sneeuw op de kroonlijst.
     glow = 0; for (const u of bw > 2.6 ? [-0.3, 0.3] : [0]) { col = [0.05, 0.05, 0.055]; box(u * bw - 0.012, u * bw + 0.012, 3.5, 3.525, 0, 0.34); box(u * bw - 0.07, u * bw + 0.07, 3.4, 3.5, 0.26, 0.42); col = [1, 0.86, 0.6]; glow = 3; quad(at(u * bw - 0.055, 3.395, 0.28), at(u * bw + 0.055, 3.395, 0.28), at(u * bw + 0.055, 3.395, 0.4), at(u * bw - 0.055, 3.395, 0.4), WHITE); glow = 0; }
     col = [0.8, 0.85, 0.94]; box(-s.len / 2 + 0.15, s.len / 2 - 0.15, 3.42, 3.465, 0, 0.09);
-    if (trait(s.seed, 2) < 0.5) { // luifel met sneeuw en schulprand
+    if (s.awning !== false && trait(s.seed, 2) < 0.5) { // luifel met sneeuw en schulprand
       const w = s.len - 0.5, n = Math.max(1, Math.round(w / 1.45)), c = Math.floor(R() * CLOTHS.length), out = 0.95 + R() * 0.25, y0 = 2.78, y1 = 2.42; col = [1, 1, 1];
       for (let k = 0; k < n; k++) { const a = -w / 2 + (w * k) / n, b = -w / 2 + (w * (k + 1)) / n; glow = -1; quad(at(a, y1, out), at(b, y1, out), at(b, y0, 0.02), at(a, y0, 0.02), clothCell(c, false)); glow = -1; quad(at(a, y1 - 0.2, out + 0.012), at(b, y1 - 0.2, out + 0.012), at(b, y1 + 0.005, out), at(a, y1 + 0.005, out), clothCell(c, true)); }
       glow = 0; col = [0.1, 0.1, 0.11]; for (const e of [-w / 2 + 0.05, w / 2 - 0.05]) for (const o of [-0.012, 0.012]) quad(at(e + o, 2.05, 0), at(e + o, 2.09, 0), at(e + o, y1 - 0.02, out - 0.03), at(e + o, y1 - 0.06, out - 0.03), WHITE);

@@ -85,6 +85,21 @@ export class Stage {
     const g = new THREE.CylinderGeometry(1, 0.05, 1, 28, 1, true).translate(0, 0.5, 0), m = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN,vV; varying float vY; varying vec3 vC; void main(){ vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); mat3 M=mat3(modelViewMatrix*instanceMatrix); vN=normalize(M*vec3(normal.x,0.,normal.z)); vV=-p.xyz; vY=position.y; vC=instanceColor; gl_Position=projectionMatrix*p; }', fragmentShader: `varying vec3 vN,vV; varying float vY; varying vec3 vC; void main(){ float s=pow(abs(dot(normalize(vN),normalize(vV))),3.4); gl_FragColor=vec4(vC*s*(.07+.75*pow(1.-vY,3.))*smoothstep(1.,.75,vY),1.);${TAIL}}` });
     const o = new THREE.InstancedMesh(g, m, this.heads.length); this.heads.forEach((_, i) => o.setColorAt(i, new THREE.Color())); o.frustumCulled = false; o.renderOrder = 6; o.name = 'schijnwerpers'; this.object.add(o); this.trash.push(g, m);
     const lens = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2d8').multiplyScalar(4) }), this.heads.length); this.heads.forEach((h, i) => lens.setMatrixAt(i, new THREE.Matrix4().setPosition(h.x, h.y, h.z))); lens.frustumCulled = false; this.object.add(lens); this.trash.push(lens.geometry, lens.material as THREE.Material);
+    // Truss beam and ceiling hangers for the back follow-spots, plus housings and stems for all lamp heads.
+    const trussGeo = new THREE.BoxGeometry(0.16, 0.16, 16), rodGeo = new THREE.BoxGeometry(0.05, 1.05, 0.05), trussMat = new THREE.MeshStandardMaterial({ color: 0x18191e, roughness: 0.55, metalness: 0.4 });
+    const truss = new THREE.Mesh(trussGeo, trussMat); truss.position.set(X1 - 1.5, 7.95, MID); this.object.add(truss);
+    const rods = new THREE.InstancedMesh(rodGeo, trussMat, 3); [-7, 0, 7].forEach((dz, i) => rods.setMatrixAt(i, new THREE.Matrix4().setPosition(X1 - 1.5, 8.475, MID + dz))); rods.frustumCulled = false; this.object.add(rods);
+    const canGeo = new THREE.CylinderGeometry(0.13, 0.11, 0.32, 10), stemGeo = new THREE.CylinderGeometry(0.022, 0.022, 1, 6), housingMat = new THREE.MeshStandardMaterial({ color: 0x16171c, roughness: 0.55, metalness: 0.4 });
+    const cans = new THREE.InstancedMesh(canGeo, housingMat, this.heads.length), stems = new THREE.InstancedMesh(stemGeo, housingMat, this.heads.length);
+    this.heads.forEach((h, i) => {
+      if (h.follow) A.set(23, 0.9, MID); else A.set(h.x + 3, 0, h.z);
+      B.set(h.x, h.y, h.z); D.subVectors(A, B).normalize(); Q.setFromUnitVectors(UP, D);
+      cans.setMatrixAt(i, M.compose(B.addScaledVector(D, -0.1), Q, S.set(1, 1, 1)));
+      const y0 = h.y + 0.12, y1 = h.follow ? 7.95 : 9.0, len = y1 - y0;
+      stems.setMatrixAt(i, M.compose(A.set(h.x, y0 + len / 2, h.z), Q.identity(), S.set(1, len, 1)));
+    });
+    cans.frustumCulled = stems.frustumCulled = false; this.object.add(cans, stems);
+    this.trash.push(trussGeo, rodGeo, trussMat, canGeo, stemGeo, housingMat);
     return o;
   }
 

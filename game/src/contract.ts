@@ -65,7 +65,7 @@ export interface Indoor { sun: THREE.ColorRepresentation; sunPower: number; /** 
 export interface LightSource { x: number; y: number; z: number; power: number; reach: number }
 export interface LookContext { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; quality: Quality; iceY?: number }
 /** The middle of a shopfront at street level, with the direction it looks in. */
-export interface Shop { x: number; y: number; z: number; nx: number; nz: number; len: number; top: number; seed: number }
+export interface Shop { x: number; y: number; z: number; nx: number; nz: number; len: number; top: number; seed: number; awning?: boolean }
 export interface Spot { x: number; y: number; z: number; rot: number }
 export type Who = 'man' | 'vrouw';
 export interface LookModule {

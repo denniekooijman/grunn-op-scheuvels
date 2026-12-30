@@ -115,6 +115,20 @@ check('klunen om lage bruggen', klun.out.every((k) => k.ok), `${klun.out.filter(
 for (const k of klun.out) if (!k.ok) console.log('      ', JSON.stringify(k));
 if (klun.out.length) { await run(() => { const r = spel.data.ramps[0]; spel.player.place(r.x + r.nx * (r.len + 4), r.z + r.nz * (r.len + 4), Math.atan2(r.nx, r.nz)); }); await shot('6-kluunplek'); await run(() => { const r = spel.data.ramps[0]; spel.player.place(r.x - r.nx * 4, r.z - r.nz * 4, Math.atan2(-r.nx, -r.nz) + 1.2); }); await shot('7-kluunloper'); }
 
+// Skate straight at the mooring posts left standing beside the ramps.
+for (const [name, x, z, dx, dz] of [['Eelderbrug', -232.3, 496.5, 1, 0], ['Maagdenbrug', 405.5, -555.6, 0, -1]]) {
+  const r = await run(([x, z, dx, dz]) => {
+    const { player: p, collision: c } = spel;
+    p.place(x - dx * 3, z - dz * 3, Math.atan2(-dx, -dz));
+    const end = go(1.5, { forward: true });
+    const short = (x - end.x) * dx + (z - end.z) * dz;
+    return { blocked: !c.free(x, z, c.iceY, 0.1), mode: end.mode, short };
+  }, [x, z, dx, dz]);
+  check(`meerpalen blokkeren op het ijs: ${name}`, r.blocked && r.mode === 'skate' && r.short > 0 && r.short < 1,
+    `${r.short.toFixed(2)} m voor de paal`);
+  await shot(`7-meerpaal-${name.toLowerCase()}`);
+}
+
 // Stairs: the city hall, the university, and from the ice up onto the museum.
 const stairs = await run(() => {
   const { player: p } = spel;

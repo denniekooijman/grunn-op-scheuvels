@@ -6,10 +6,13 @@ the spoken stories in `verhalen/`. No extra packages.
 
 - Skating: gliding, pushing off, setting down a blade, turns, braking.
 - Walking: footsteps in snow and on the planks around a low bridge, jumping, stepping on or off the quay.
-- Surroundings: gusts of wind, wind from your own speed, an echo and muffled outside sound under bridges.
-- City: soft city noise, now and then a bicycle bell, murmur on the Grote Markt and Vismarkt, pubs (Drie Gezusters,
-  Poelestraat, Peperstraat, Pintelier) with the odd clink of a glass.
+- Surroundings: gusts of wind (stronger on open ice and outside the centre), wind from your own speed, distant winter
+  birds, canal ice creaks and faint distant skaters while on the ice, an echo and muffled outside sound under bridges.
+- City: distance-aware city hum (warmer and brighter near Hoofdstation), bicycle bells in the city centre, murmur on the
+  Grote Markt, Vismarkt, Nieuwe Markt / Forum, Hoofdstation and Euroborg, and pubs (Drie Gezusters, Poelestraat,
+  Peperstraat, Pintelier, A-Kerkhof / Hoge der A) with the odd clink of a glass.
 - Martinitoren: a carillon every quarter of the real clock, hour strikes on the hour, and once shortly after the start.
+  Fades out smoothly to silence beyond `BELL_RANGE` (650 m), so it is silent outside the inner city (such as at Euroborg).
 - Groninger Museum: its own piece in every hall (`museum.ts`), with a crowd at the stage that cheers louder when you
   jump. All original, no music by Bowie; outside goes quiet.
 

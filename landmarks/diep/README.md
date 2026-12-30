@@ -18,8 +18,9 @@ Katten-, Poele- and Steentilbrug (1.65 m), and the others are roomy (about 1 m b
 
 **Walking around.** At the Eelder-, Maagden-, St. Jans- and Museumbrug the wall, railing and mooring posts are open where
 the planks and carpet are. Those places are `RAMPS` at the top of `bruggen-kit.ts`, taken from
-`game/public/world/world.json`. If `npm run bake` moves a plank, adjust `RAMPS`. The test "klunen om lage bruggen" shows
-whether it is right.
+`game/public/world/world.json`. If `npm run bake` moves a plank, adjust `RAMPS`. The test "klunen om lage bruggen" checks
+that the routes stay clear; the mooring-post checks verify that the posts left beside the Eelderbrug and Maagdenbrug
+ramps still stop a skater.
 
 ## Double boats
 All 94 moorings from `obstacles.json` in the Noorderhaven (x -365 to -130, z -412 to -255) coincide with the rows of ships

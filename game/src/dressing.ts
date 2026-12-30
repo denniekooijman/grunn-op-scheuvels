@@ -55,7 +55,7 @@ export function streetInFront(data: Pick<WorldData, 'streets'>): (x: number, z: 
   };
 }
 /** Shops with a level pavement in front: where the street climbs, an awning would hang at head height. */
-export const onLevelGround = (shops: Shop[], c: Collision) => shops.filter((s) => [-0.45, 0, 0.45].every((f) => c.groundAt(s.x + s.nz * s.len * f + s.nx * 0.9, s.z - s.nx * s.len * f + s.nz * 0.9) - s.y < 0.22));
+export const onLevelGround = (shops: Shop[], c: Collision) => shops.map((s) => ({ ...s, awning: [-0.45, 0, 0.45].every((f) => c.groundAt(s.x + s.nz * s.len * f + s.nx * 0.9, s.z - s.nx * s.len * f + s.nz * 0.9) - s.y < 0.22) }));
 const fraction = (v: number) => v - Math.floor(v);
 /** Bicycles against the houses, and boards and planters at the shop doors. Never where it would leave less than 2.6 metres to walk through. */
 export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[], c: Collision): { bikes: Spot[]; planters: Spot[]; chalk: Spot[] } {
@@ -66,21 +66,21 @@ export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[],
   const free = (x: number, z: number, nx: number, nz: number, r: number, deep: number) => {
     const y = c.groundAt(x, z); if (full(x, z, r) || c.inWater(x, z) || c.inBuilding(x, z, y)) return false;
     if (c.nearest(x, z, 3.2, ['quay', 'edge', 'end', 'low']) || c.nearest(x, z, r + 0.2, ['object']) || c.ray(x, z, nx, nz, deep + 3, y + 1) < deep + 2.6) return false;
-    const tx = -nz, tz = nx; for (const s of [-1, 1]) if (c.inBuilding(x + tx * s * r, z + tz * s * r, y) || Math.abs(c.groundAt(x + tx * s * r, z + tz * s * r) - y) > 0.12) return false;
+    const tx = -nz, tz = nx; for (const s of [-1, 1]) if (c.inBuilding(x + tx * s * r, z + tz * s * r, y) || c.inBuilding(x - nx * 0.24 + tx * s * r, z - nz * 0.24 + tz * s * r, y) || Math.abs(c.groundAt(x + tx * s * r, z + tz * s * r) - y) > 0.12 || Boolean(c.nearest(x + tx * s * (r * 0.85), z + tz * s * (r * 0.85), 0.22, ['building']))) return false;
     // Not on the corner of a house: there it stands in the mouth of an alley.
     for (const s of [-1, 1]) { const bx = x - nx * (deep + 0.6) + tx * s * (r + 0.9), bz = z - nz * (deep + 0.6) + tz * s * (r + 0.9); if (!c.inBuilding(bx, bz, y) && c.ray(bx, bz, tx * s, tz * s, 5, y + 1) < 5) return false; }
     return true;
   };
   const bike = (x: number, z: number, nx: number, nz: number, k: number) => {
     if (!free(x, z, nx, nz, 0.95, 0.4)) return false; const rot = Math.atan2(-nx, -nz) + (fraction(k * 7.7) < 0.5 ? Math.PI : 0) + (fraction(k * 3.1) - 0.5) * 0.12, y = c.groundAt(x, z);
-    bikes.push({ x, y, z, rot }); take(x, z, 0.95); c.addLedge(x - nx * 0.36, y, z - nz * 0.36, nx, nz, 0.85, 0.58, 1.05); return true;
+    bikes.push({ x, y, z, rot }); take(x, z, 0.95); c.addLedge(x - nx * 0.44, y, z - nz * 0.44, nx, nz, 0.85, 0.58, 1.05); return true;
   };
   for (const s of shops) {
     const k = fraction(s.x * 0.173 + s.z * 0.319), door = fraction(Math.fround(s.seed) * 97.3) < 0.5 ? -1 : 1, rx = s.nz, rz = -s.nx, at = (r: number, o: number): XZ => [s.x + rx * r + s.nx * o, s.z + rz * r + s.nz * o];
     // The shader counts panes along the wall; the board stands beside the door and the bicycles at the other end.
     if (k < 0.2) { const [x, z] = at(door * (s.len / 2 - 2.1), 0.45); if (free(x, z, s.nx, s.nz, 0.4, 0.4)) { const rot = Math.atan2(s.nx, s.nz) + Math.PI / 2 + (k - 0.1) * 1.4, y = c.groundAt(x, z); chalk.push({ x, y, z, rot }); take(x, z, 0.5); c.addLedge(x - s.nx * 0.45, y, z - s.nz * 0.45, s.nx, s.nz, 0.3, 0.68, 0.95); } }
     if (fraction(k * 13.7) < 0.3) for (const e of [-1, 1]) { const [x, z] = at(door * (s.len / 2 - 0.95) + e * 0.95, 0.38); if (Math.abs(door * (s.len / 2 - 0.95) + e * 0.95) > s.len / 2 - 0.1 || !free(x, z, s.nx, s.nz, 0.32, 0.4)) continue; planters.push({ x, y: c.groundAt(x, z), z, rot: Math.atan2(-s.nx, -s.nz) }); take(x, z, 0.45); c.addLedge(x - s.nx * 0.38, c.groundAt(x, z), z - s.nz * 0.38, s.nx, s.nz, 0.3, 0.68, 2); }
-    const n = Math.floor(fraction(k * 29.3) * 3.2); for (let i = 0; i < n && s.len > 5; i++) { const [x, z] = at(-door * (s.len / 2 - 1.2 - i * 2), 0.36); bike(x, z, s.nx, s.nz, k + i * 0.37); }
+    const n = Math.floor(fraction(k * 29.3) * 3.2); for (let i = 0; i < n && s.len > 5; i++) { const [x, z] = at(-door * (s.len / 2 - 1.2 - i * 2), 0.44); bike(x, z, s.nx, s.nz, k + i * 0.37); }
   }
   // Elsewhere in the city a bicycle or two against the facade, every twenty metres or so.
   for (const s of data.streets) {
@@ -90,7 +90,7 @@ export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[],
       for (; left < l; left += 13 + fraction(left * 0.77 + ax * 0.13) * 20) {
         const x = ax + dx * left, z = az + dz * left, k = fraction(x * 0.531 + z * 0.273), side = k < 0.5 ? 1 : -1, nx = -dz * side, nz = dx * side, y = c.groundAt(x, z);
         const d = c.ray(x, z, nx, nz, 13, y + 1); if (!(d < 12.5) || d < 1.2) continue; const w = c.nearest(x + nx * (d - 0.3), z + nz * (d - 0.3), 0.8, ['building']); if (!w) continue;
-        const tx = -w.nz, tz = w.nx, n = 1 + Math.floor(fraction(k * 17.3) * 2.6); for (let j = 0; j < n; j++) bike(w.px + w.nx * 0.36 + tx * j * 2, w.pz + w.nz * 0.36 + tz * j * 2, w.nx, w.nz, k + j * 0.29);
+        const tx = -w.nz, tz = w.nx, n = 1 + Math.floor(fraction(k * 17.3) * 2.6); for (let j = 0; j < n; j++) bike(w.px + w.nx * 0.44 + tx * j * 2, w.pz + w.nz * 0.44 + tz * j * 2, w.nx, w.nz, k + j * 0.29);
       }
       left -= l;
     }
@@ -133,7 +133,7 @@ export function placeStalls(data: Pick<WorldData, 'streets' | 'routes' | 'iceY'>
       const room = to(0, 0.9), kinds: WallKind[] = ['object', 'low', 'end', 'edge', ...(ice ? [] : ['quay', 'building'] as const)];
       if ((!ice && away(...room) < 3.2) || [-1.7, 0, 1.7].some((u) => [-0.2, 1.8].some((v) => c.nearest(...to(u, v), ice ? 1.05 : 2, kinds)))) continue;
       const corners = [to(-2.5, -1.1), to(2.4, -1.1), to(2.4, 3.2), to(-2.5, 3.2)]; if (corners.some(([u, v]) => c.inWater(u, v) !== ice || c.inBuilding(u, v, y) || (!ice && Math.abs(c.groundAt(u, v) - y) > 0.1))) continue;
-      if (ice && [-1.6, 0, 1.6].some((u) => c.ray(...to(u, 1.2), sn, cs, 7, y + 0.5) < 7)) continue; // not behind a boat
+      if (ice && [-1.6, 0, 1.6].some((u) => c.ray(...to(u, 1.2), sn, cs, 7, y + 0.5, ['building', 'object']) < 7)) continue; // not behind a boat
       if (ice && c.floor(x, z, y).ceiling < Infinity) continue; // not below a bridge
       score = Math.hypot(x - ax, z - az); best = { x, y, z, rot };
     }

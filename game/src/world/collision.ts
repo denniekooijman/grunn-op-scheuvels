@@ -213,7 +213,7 @@ export class Collision {
       const dx = x - r.x, dz = z - r.z, t = dx * r.nx + dz * r.nz, s = dx * -r.nz + dz * r.nx;
       if (t < -0.2 || t > r.len || Math.abs(s) > r.half) continue;
       const top = r.top + (this.iceY - r.top) * Math.max(0, t / r.len);
-      if (top <= y + step) { f.y = top; f.kind = 'ramp'; }
+      if (top <= y + step && top > f.y) { f.y = top; f.kind = 'ramp'; }
     }
     return f;
   }
@@ -254,10 +254,10 @@ export class Collision {
     return best;
   }
   /** Distance along direction (dx, dz) to the first wall that is there at height y; Infinity beyond `reach`. */
-  ray(x: number, z: number, dx: number, dz: number, reach: number, y: number): number {
+  ray(x: number, z: number, dx: number, dz: number, reach: number, y: number, kinds: WallKind[] = ['building']): number {
     let t = Infinity; const ex = dx * reach, ez = dz * reach;
     this.near(Math.min(x, x + ex), Math.min(z, z + ez), Math.max(x, x + ex), Math.max(z, z + ez), (w) => {
-      if (w.kind !== 'building' || y < w.y0 || y > w.eave) return;
+      if (!kinds.includes(w.kind) || y < w.y0 || y > w.eave) return;
       const wx = w.bx - w.ax, wz = w.bz - w.az, det = ex * wz - ez * wx; if (Math.abs(det) < 1e-9) return;
       const s = ((w.ax - x) * wz - (w.az - z) * wx) / det, u = ((w.ax - x) * ez - (w.az - z) * ex) / det;
       if (s > 0 && s <= 1 && u >= 0 && u <= 1) t = Math.min(t, s * reach);

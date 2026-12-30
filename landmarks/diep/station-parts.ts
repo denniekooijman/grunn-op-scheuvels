@@ -59,11 +59,11 @@ function atlas(): THREE.MeshStandardMaterial {
     g.lineWidth = w; g.beginPath(); g.moveTo(576 - Math.sin(a) * 26, 192 + Math.cos(a) * 26); g.lineTo(576 + Math.sin(a) * l, 192 - Math.cos(a) * l); g.stroke();
   }
   // Lettering for the canopy on a transparent ground.
-  g.fillStyle = '#ffffff'; g.font = 'bold 140px Arial, Helvetica, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
-  g.fillText('Groningen', 686, 524, 660);
+  g.fillStyle = '#ebe6da'; g.font = 'bold 140px Arial, Helvetica, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  g.strokeStyle = '#2b2f34'; g.lineWidth = 6; g.strokeText('Groningen', 686, 524, 660); g.fillText('Groningen', 686, 524, 660);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  atlasMat = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.4, alphaTest: 0.5 });
+  atlasMat = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.38, roughness: 0.4, alphaTest: 0.5 });
   atlasMat.name = 'window-lit';
   return atlasMat;
 }

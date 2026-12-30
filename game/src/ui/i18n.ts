@@ -19,6 +19,7 @@ const words = {
   who: ['Met wie ga je op pad?', 'Who are you today?'], man: ['Harm', 'Harm'], vrouw: ['Trijn', 'Trijn'], manLook: ['Harm, een man met een rode baard', 'Harm, a man with a red beard'], vrouwLook: ['Trijn, een vrouw met lang blond haar', 'Trijn, a woman with long blond hair'],
   time: ['Tijd van de dag', 'Time of day'], ochtend: ['Ochtend', 'Morning'], middag: ['Middag', 'Midday'], schemer: ['Schemer', 'Dusk'], nacht: ['Nacht', 'Night'],
   picture: ['Beeldkwaliteit', 'Graphics'], auto: ['Automatisch', 'Automatic'], high: ['Hoog', 'High'], medium: ['Middel', 'Medium'], low: ['Laag', 'Low'],
+  backToAuto: ['Het spel liep vast. De beeldkwaliteit staat weer op Automatisch.', 'The game crashed. Graphics are back on Automatic.'],
   sound: ['Geluid', 'Sound'], on: ['Aan', 'On'], off: ['Uit', 'Off'], language: ['Taal', 'Language'],
   controls: ['Besturing', 'Controls'], cSkate: ['Schaatsen of lopen', 'Skate or walk'], cSteer: ['Sturen', 'Steer'], cBrake: ['Remmen', 'Brake'], cFast: ['Rennen of harder schaatsen (aan/uit)', 'Run or skate faster (on/off)'], cStep: ['De kade op of af, verhaal beluisteren', 'On or off the quay, open a story'], cJump: ['Springen', 'Jump'], cLook: ['Rondkijken', 'Look around'], cDrag: ['Slepen', 'Drag'],
   tStick: ['Linkerduim: bewegen en sturen', 'Left thumb: move and steer'], tLook: ['Vegen: rondkijken', 'Swipe: look around'], space: ['Spatie', 'Space'],

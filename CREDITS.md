@@ -16,7 +16,7 @@ The required lines are shown in the game, bottom right and in the menu. Keep the
 ## Textures, fonts and libraries
 | what | licence |
 |---|---|
-| Brick `red_brick_03` from [Poly Haven](https://polyhaven.com), scaled down | CC0 |
+| Shared textures from [Poly Haven](https://polyhaven.com), scaled to 512×512 JPEG (`red_brick_03`, `brick_pavement`, `painted_plaster_wall`, `roof_slates_02`, `brushed_concrete_03`, `weathered_planks`) | CC0 |
 | [three.js](https://threejs.org) | MIT |
 | Rethink Sans and Barlow (via Fontsource) | SIL Open Font License 1.1 |
 | earcut (only when baking) | ISC |
