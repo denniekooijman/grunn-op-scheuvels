@@ -60,7 +60,7 @@ function toren(k: Kit, v: Vorm, m: XZ, y0: number, dak: number, hi: boolean, r: 
 
 export const rijkskantoor: Landmark = {
   id: 'rijkskantoor-kempkensberg', name: 'Rijkskantoor Kempkensberg', replaces: ['0014100022187068'], position: [O[0], 0, O[1]], rotationY: 0,
-  colliders: [{ outer: BASIS, y0: GROND - 2, y1: PLINT + 0.6 }, { outer: rond(LAAG, ML, 20, 20, 0).map(([x, z]): XZ => [x + O[0], z + O[1]]), y0: PLINT, y1: 48 }, { outer: rond(HOOG, MH, 20, 20, 0).map(([x, z]): XZ => [x + O[0], z + O[1]]), y0: PLINT, y1: 92 }],
+  colliders: [{ outer: BASIS, y0: 0, y1: PLINT + 0.6 }, { outer: rond(LAAG, ML, 20, 20, 0).map(([x, z]): XZ => [x + O[0], z + O[1]]), y0: PLINT, y1: 48 }, { outer: rond(HOOG, MH, 20, 20, 0).map(([x, z]): XZ => [x + O[0], z + O[1]]), y0: PLINT, y1: 92 }],
   build({ quality }) {
     const k = new Kit(quality), hi = quality === 'high', r = rng(2011), q = ccw(BASIS).map(([x, z]): P2 => [x - O[0], z - O[1]]), ring = (d: number) => inzet(q, d);
     // ---- het zwarte blok: glanzend steen met een strook ramen, op een lichte rand ----

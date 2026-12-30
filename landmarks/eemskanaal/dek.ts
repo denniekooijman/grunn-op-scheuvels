@@ -14,6 +14,8 @@ export interface Dek {
   /** Begin en eind, en hoeveel een dwarslijn meedraait: t schuift scheef * w op. */
   t: [number, number]; scheef: number; w: [number, number];
   hoogte: P2[]; stroken: Strook[];
+  /** Tussen deze twee plaatsen kun je onder de brug door. Daarbuiten ligt het dek te laag boven de grond en loopt de rand door tot in het talud. */
+  open: [number, number];
 }
 const STAP = 5, IJS = 0.53, WIT = 0xc9d2d8;
 
@@ -31,7 +33,7 @@ export function dek(d: Dek) {
   const recht = (x0: number, x1: number, z0: number, z1: number): XZ[] => ([[x0, z1], [x1, z1], [x1, z0], [x0, z0]] as XZ[]).map(kaart);
   const staaf = (p: XZ, q: XZ, r: number): XZ[] => { const m = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, v: XZ = [(-(q[1] - p[1]) / m) * r, ((q[0] - p[0]) / m) * r]; return ([[p[0] + v[0], p[1] + v[1]], [q[0] + v[0], q[1] + v[1]], [q[0] - v[0], q[1] - v[1]], [p[0] - v[0], p[1] - v[1]]] as XZ[]).map(kaart); };
   const walkable = stukken.map(([t0, t1]) => ({ outer: vak(t0, t1, d.w[0], d.w[1]), y: y((t0 + t1) / 2) }));
-  const leuning: Collider[] = stukken.flatMap(([t0, t1]) => { const h = y((t0 + t1) / 2); return [[d.w[0], d.w[0] + 0.3], [d.w[1] - 0.3, d.w[1]]].map(([p, q]) => ({ outer: vak(t0, t1, p, q), y0: h - 0.7, y1: h + 1.1 })); });
+  const leuning: Collider[] = stukken.flatMap(([t0, t1]) => { const h = y((t0 + t1) / 2), dicht = t0 < d.open[0] || t1 > d.open[1]; return [[d.w[0], d.w[0] + 0.3], [d.w[1] - 0.3, d.w[1]]].map(([p, q]) => ({ outer: vak(t0, t1, p, q), y0: h - (dicht ? 4 : 0.7), y1: h + 1.1 })); });
 
   /** Het wegdek met stoepranden, de zijkanten en de onderkant. rand geeft per plek de kleuren en de dikte. */
   function rijdek(k: Kit, rand: (t: number) => { zij: number; onder: number; band: number; dik: number }) {
