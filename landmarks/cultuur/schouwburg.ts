@@ -10,11 +10,14 @@ const U: XZ = [0.5427, 0.8399], N: XZ = [-0.8399, 0.5427], O: XZ = [613.07 - 3.7
 const wereld = (x: number, z: number): XZ => [O[0] + x * U[0] + z * N[0], O[1] + x * U[1] + z * N[1]];
 const vak = (x0: number, x1: number, z0: number, z1: number, h: number) => ({ outer: ccw([wereld(x0, z0), wereld(x1, z0), wereld(x1, z1), wereld(x0, z1)]), y0: G - 1.5, y1: G + h });
 const ROOM = 0xefe2c0, ROOM2 = 0xe2d3ae, ROOD = 0xbe736b, PLINT = 0x4a525c, KOZIJN = 0xf1efe8, DEUR = 0x20262a;
-const VOOR = -3.1, ZIJ = -4.6, MID = 3.7, LIJF = 10.3, LAAG = 14.5;
+const VOOR = -3.1, ZIJ = -4.6, MID = 3.7, LIJF = 10.3, LAAG = 14.5, RAND = 0.35; // RAND: zo ver steekt de plint uit
+/** Traptreden voor de entree, van beneden naar boven: halve breedte, voorkant en hoogte. */
+const TREDEN = [5, 4, 3, 2, 1, 0].map((n) => ({ half: 2.6 + n * 0.21, voor: 0.5 + n * 0.32, y: (6 - n) * 0.16 }));
 
 export const schouwburg: Landmark = {
   id: 'stadsschouwburg', name: 'Stadsschouwburg', replaces: ['0014100010949652'], position: [O[0], G, O[1]], rotationY: 0,
-  colliders: [vak(-MID, MID, VOOR, 0, 20), vak(-LIJF, LIJF, -30, VOOR, 16), vak(-LAAG, LAAG, -42.7, ZIJ, 11), vak(-13, 13, -52.2, -42.7, 13), vak(-9, 8, -61.4, -52.2, 11)],
+  colliders: [vak(-MID - RAND, MID + RAND, VOOR, RAND, 20), vak(-LIJF - RAND, LIJF + RAND, -30, VOOR + RAND, 16), vak(-LAAG - RAND, LAAG + RAND, -42.7, ZIJ + RAND, 11), vak(-13, 13, -52.2, -42.7, 13), vak(-9, 8, -61.4, -52.2, 11)],
+  walkable: TREDEN.map((t) => ({ outer: vak(-t.half, t.half, 0, t.voor, 0).outer, y: G + t.y })),
   build({ quality }) {
     const k = new Kit(quality), r = rng(1883);
     const lit = (p = 0.5) => (r() < p ? 'window-lit' : 'glass') as 'window-lit' | 'glass';
@@ -69,7 +72,7 @@ export const schouwburg: Landmark = {
         const ox = s * 2.95; k.box('plain', ox, 17.5, -0.75, 1.5, 2.9, 1.5, ROOM); for (const e of [-0.36, 0.36]) k.box('plain', ox + e, 18, 0.03, 0.42, 2, 0.12, ROOM2); lijst(ox, 20.3, 1.5, 0.3, 0.4); k.box('plain', ox, 20.3, -0.75, 1.9, 0.4, 1.9, ROOM, 0.08); k.box('plain', ox, 20.7, -0.75, 1.15, 0.45, 1.15, ROOM);
         const q = (w: number): P2[] => [[ox - w, -0.75 + w], [ox + w, -0.75 + w], [ox + w, -0.75 - w], [ox - w, -0.75 - w]]; k.loft('plain', [{ y: 21.15, pts: q(0.46) }, { y: 23.2, pts: q(0.2) }], ROOM, true); bol(ox, -0.75, 23.2, 0.22, ROOM2); k.lathe('plain', ox, -0.75, [[0.1, 23.6], [0.01, 24.1]], 6, ROOM2);
       }
-      for (let i = 0; i < 6; i++) k.box('plain', 0, -0.4, 0.2 + (5 - i) * 0.16, 5.2 + (5 - i) * 0.42, 0.4 + (i + 1) * 0.16, 0.6 + (5 - i) * 0.32, 0x5d646b, i === 5 ? 0.03 : 0); // bordes
+      TREDEN.forEach((t, i) => k.box('plain', 0, -0.4, (t.voor - 0.1) / 2, t.half * 2, 0.4 + t.y, t.voor + 0.1, 0x5d646b, i === 5 ? 0.03 : 0)); // bordes
       k.box('plain', 0, 0, -1.1, 4.4, 0.95, 2.2, 0x5d646b);
       k.at(0, 0, -2, 0, () => {
         wand('plain', -2.2, 2.2, 0.9, 7, [{ x: 0, y: 0.95, w: 1.9, h: 3.3, depth: 0.2, fill: 'door', fillColor: DEUR, sill: false }, venster(0, 4.4, 1.9, 1.35, { fill: 'window-lit' })], ROOM); for (const x of [-0.48, 0.48]) { k.box('window-lit', x, 1.9, -0.17, 0.55, 2, 0.04); k.box('metal', x * 0.25, 2.1, -0.12, 0.05, 0.6, 0.06, 0xc9a85a); }

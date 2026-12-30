@@ -31,7 +31,8 @@ const panden16: Pand[] = [
   { id: '10915716', y: 11.2, ring: [[1108.63, 97.8], [1113.91, 94.84], [1103.63, 75.31], [1098.41, 78.18]] },
   { id: '10915715', y: 8.3, ring: [[1108.63, 97.8], [1098.41, 78.18], [1092.1, 81.65], [1098.54, 93.99], [1102.13, 100.76], [1096.17, 103.93], [1102.54, 115.94], [1114.56, 109.6]] },
 ];
-const rij16 = gevelrij('oosterhaven-1-6', 'Herenhuizen Oosterhaven 1 t/m 6', { a: [1125.4, 62.78], b: [1092.1, 81.65], ground: 1.95 }, panden16, (k, lok) => {
+const rij16 = gevelrij('oosterhaven-1-6', 'Herenhuizen Oosterhaven 1 t/m 6', { a: [1125.4, 62.78], b: [1092.1, 81.65], ground: 1.95,
+  voor: [[X(140), X(312), 1], [X(158), X(217), 2.4], [X(236), X(294), 2.4], [X(540), X(713), 1], [X(559), X(620), 2.4], [X(634), X(697), 2.4], [X(878), X(1112), 1.55]] }, panden16, (k, lok) => {
   const r = rng(1907), muren = [0x99503c, 0x99503c, 0x8f4b39, 0x8f4b39, 0x6b4a40, 0xe4e2da];
   panden16.forEach((p, i) => romp(k, p.ring.map(lok), p.y - 0.25, i === 5 ? 'plain' : 'brick', muren[i]));
   /** Gevelvlak tussen twee fotokolommen, vensters als rechthoeken in fotopixels. */
@@ -114,7 +115,7 @@ const panden712: Pand[] = [
   { id: '10908656', y: 10.7, ring: [[1145.21, 51.88], [1150.93, 61.39], [1151.25, 61.19], [1152.55, 63.34], [1156.65, 60.86], [1155.36, 58.72], [1156.43, 58.06], [1150.84, 48.49]] },
   { id: '10908655', y: 10.7, ring: [[1150.93, 61.39], [1145.21, 51.88], [1140.69, 54.61], [1140.29, 56.56], [1145.09, 64.76], [1145.4, 64.58], [1146.6, 66.67], [1151.44, 63.88], [1150.23, 61.79]] },
 ];
-const rij712 = gevelrij('oosterhaven-7-12', 'Herenhuizen Oosterhaven 7 t/m 12', { a: [1173.5, 34.84], b: [1140.69, 54.61], ground: 1.9 }, panden712, (k, lok) => {
+const rij712 = gevelrij('oosterhaven-7-12', 'Herenhuizen Oosterhaven 7 t/m 12', { a: [1173.5, 34.84], b: [1140.69, 54.61], ground: 1.9, voor: [[8.4, 12.8, 1.15], [15.6, 19.9, 1.15], [21.6, 26.3, 1.15], [28.6, 32.9, 1.15]] }, panden712, (k, lok) => {
   const r = rng(712), licht = 0xcfc3a2, rood = 0xa2452e, grens = [0, 6.98, 13.48, 20.0, 26.44, 33.01, 38.2], stenen = [0x97503f, 0x97503f, 0x97503f, 0x97503f, 0x97503f, 0x9d5641];
   panden712.forEach((p, i) => { // romp met het schuine leien dakschild en een plat deel met sneeuw
     const q = romp(k, p.ring.map(lok), p.y, 'brick', stenen[i], 0.35, -0.8, false), b = q.map(([x, z]): P2 => [x, Math.min(z, -1.9)]);

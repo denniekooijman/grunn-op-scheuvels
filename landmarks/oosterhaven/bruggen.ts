@@ -2,7 +2,7 @@
 // Vormen naar foto's van Wikimedia Commons (zie README); de onderkant is een schatting.
 import type { Landmark } from '../centrum/types';
 import type { P2, P3 } from '../diep/kit';
-import { SNOW, beam, blob, limb, mix, dist, type Collider } from '../diep/bruggen-kit';
+import { SNOW, beam, blob, limb, mix, dist, strip, type Collider } from '../diep/bruggen-kit';
 import { buildBridge, type Bridge, type Clearance } from '../diep/bruggen-span';
 
 const blok = (x: number, z: number, r: number, y0: number, y1: number): Collider => ({ outer: [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]], y0, y1 });
@@ -36,6 +36,9 @@ const griffe: Bridge = {
     for (const [bas, val, uit] of [[[1121.6, 216.6], [1112.9, 221.95], 1], [[1134.9, 235.1], [1126.6, 240.6], -1]] as [P2, P2, number][]) {
       const m = mix(bas, val, 0.28), n: P2 = [-(val[1] - bas[1]) / dist(bas, val) * uit * 0.45, (val[0] - bas[0]) / dist(bas, val) * uit * 0.45], o = (p: P2, y: number): P3 => [p[0] + n[0], y, p[1] + n[1]];
       const kn = o(m, D + 2.7), voet = o(mix(bas, val, 0.46), D - 0.1), tr = o(bas, D + 1.9), end = o(mix(bas, val, 0.93), D + 0.35);
+      col.push(blok(voet[0], voet[2], 0.35, -0.5, D + 1.6)); // de schoor eindigt op hoofdhoogte
+      const bl = [0.72, 1].map((t) => { const p = mix(bas, val, t); return [p[0] + n[0], p[1] + n[1]] as P2; });
+      col.push({ outer: strip(bl[0], bl[1], 0.3), y0: D + 0.25, y1: D + 1 }); // de grijze balk op het dek
       limb(k, 'plain', WIT, voet, kn, 0.24, 0.2); limb(k, 'plain', WIT, tr, kn, 0.17, 0.2); limb(k, 'plain', WIT, kn, mix3(kn, end, 0.6), 0.25, 0.24); limb(k, 'metal', 0xb8bec2, mix3(kn, end, 0.55), end, 0.13, 0.13);
       blob(k, 'plain', 0xd2d4d1, kn[0], kn[1], kn[2], 0.45, 0.45); beam(k, 'plain', 0x62676a, [mix(bas, val, 0.72)[0] + n[0], mix(bas, val, 0.72)[1] + n[1]], [val[0] + n[0], val[1] + n[1]], -0.1, 0.1, 1.6, [D + 0.25, D + 0.55]);
     }

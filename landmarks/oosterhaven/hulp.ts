@@ -17,6 +17,7 @@ export function raam(r: () => number, x0: number, y0: number, x1: number, y1: nu
 export const band = (k: Kit, x0: number, x1: number, y: number, h: number, color: number, out = 0.06, mat: MatName = 'plain', snow = 0) => k.box(mat, (x0 + x1) / 2, y, out / 2, x1 - x0, h, out, color, snow);
 export interface Gevel {
   /** Begin van de gevel, links voor wie ervoor staat, en het eind. */ a: XZ; b: XZ; ground: number;
+  /** Wat voor de gevel staat en waar je niet doorheen loopt (portieken, trappen, hekjes): van x tot x, en tot welke z. */ voor: [number, number, number][];
 }
 export interface Pand { id: string; ring: XZ[]; y: number }
 /** Bouw in een stelsel waarin x langs de gevel loopt, y boven de stoep en z naar buiten. */
@@ -25,7 +26,9 @@ export function gevelrij(id: string, name: string, g: Gevel, panden: Pand[], dra
   const lok = (p: XZ): P2 => { const x = p[0] - g.a[0], z = p[1] - g.a[1]; return [x * u[0] + z * u[1], -x * u[1] + z * u[0]]; };
   return {
     id, name, replaces: panden.map((p) => `00141000${p.id}`), position: [g.a[0], g.ground, g.a[1]], rotationY: 0,
-    colliders: panden.map((p) => ({ outer: ccw(p.ring), y0: g.ground - 1.5, y1: g.ground + p.y })),
+    // Langs de gevels ook een smalle strook, zover als pijlers en regenpijpen uitsteken.
+    colliders: [...panden.map((p) => ({ outer: ccw(p.ring), y0: g.ground - 1.5, y1: g.ground + p.y })),
+      ...[[0, l, 0.25], ...g.voor].map(([x0, x1, uit]) => ({ outer: ccw(([[x0, -0.3], [x1, -0.3], [x1, uit], [x0, uit]] as P2[]).map(([x, z]): XZ => [g.a[0] + x * u[0] - z * u[1], g.a[1] + x * u[1] + z * u[0]])), y0: g.ground - 1.5, y1: g.ground + 3 }))],
     build({ quality }) { const k = new Kit(quality); k.at(0, 0, 0, Math.atan2(-u[1], u[0]), () => draw(k, lok)); return k.finish(id); },
   };
 }
