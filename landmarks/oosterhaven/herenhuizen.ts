@@ -120,7 +120,7 @@ const rij712 = gevelrij('oosterhaven-7-12', 'Herenhuizen Oosterhaven 7 t/m 12', 
     const q = romp(k, p.ring.map(lok), p.y, 'brick', stenen[i], 0.35, -0.8, false), b = q.map(([x, z]): P2 => [x, Math.min(z, -1.9)]);
     k.loft('roof', [{ y: p.y, pts: q }, { y: p.y + 2.3, pts: b }], 0x454b53); k.cap('snow', b, p.y + 2.32); k.box('brick', q[0][0], p.y + 1.6, -6, 0.9, 2, 0.6, 0x7c4636, 0.12);
   });
-  interface Huis { kleur: number; accent: number; laag?: number; eave: number; links: R4[]; gevel?: { x0: number; x1: number; piek: number; plat?: boolean }; deur: number; deurKleur: number }
+  interface Huis { kleur: number; accent: number; laag?: number; eave: number; links: [number, number][]; gevel?: { x0: number; x1: number; piek: number; plat?: boolean }; deur: number; deurKleur: number }
   const huis = (i: number, h: Huis, ramen: [number, number, number, number, Partial<Opening>?][]) => {
     const x0 = grens[i], w = grens[i + 1] - x0, o = ramen.map(([a, y, b, t, e]) => raam(r, x0 + a, y, x0 + b, t, e)), g = h.gevel, c: P2[] = [[x0, -0.8], [x0 + w, -0.8]];
     o.push({ x: x0 + h.deur, y: 0.35, w: 1.05, h: 2.35, fill: 'door', fillColor: h.deurKleur, depth: 0.3, sill: false }, raam(r, x0 + h.deur - 0.52, 2.8, x0 + h.deur + 0.52, 3.2, { bars: [2, 1], sill: false }));
